@@ -128,6 +128,19 @@ describe('parseVoiceEntries (multi-entry offline Vietnamese expense/income/debt/
       expect(parse('Bán đồ cũ trên mạng 350k')[0]).toMatchObject({kind: 'income', amount: 350000});
       expect(parse('Hoàn tiền shopee 120k')[0]).toMatchObject({kind: 'income', amount: 120000});
       expect(parse('Học bổng kỳ này 5 triệu')[0]).toMatchObject({kind: 'income', amount: 5000000});
+      expect(parse('Tiền đang có 28.866.000 đ')[0]).toMatchObject({
+        kind: 'income',
+        title: 'Tiền đang có',
+        amount: 28866000,
+      });
+      expect(parse('so du hien co 5tr')[0]).toMatchObject({
+        kind: 'income',
+        title: 'So du hien co',
+        amount: 5000000,
+      });
+      expect(parse('đang có 3 triệu')[0]).toMatchObject({kind: 'income', amount: 3000000});
+      expect(parse('hiện có 1tr5')[0]).toMatchObject({kind: 'income', amount: 1500000});
+      expect(parse('số dư 10 triệu')[0]).toMatchObject({kind: 'income', amount: 10000000});
 
       const longIncome = parse('Nhận thưởng dự án cuối năm rất dài từ công ty phát triển phần mềm 10 triệu')[0];
       expect(longIncome?.kind).toBe('income');
@@ -405,6 +418,9 @@ describe('parseVoiceEntries (multi-entry offline Vietnamese expense/income/debt/
       expect(parse('tiền mừng cưới 500k')[0]).toMatchObject({kind: 'expense', amount: 500000});
       expect(parse('lì xì cho bạn 200k')[0]).toMatchObject({kind: 'expense', amount: 200000});
       expect(parse('mừng tuổi cho bé 200k')[0]).toMatchObject({kind: 'expense', amount: 200000});
+      expect(parse('mua đồ đang có giảm giá 200k')[0]).toMatchObject({kind: 'expense', amount: 200000});
+      expect(parse('đóng phí hiện có 100k')[0]).toMatchObject({kind: 'expense', amount: 100000});
+      expect(parse('trả số dư thẻ 2tr')[0]).toMatchObject({kind: 'expense', amount: 2000000});
 
       expect(parse('công ty trách nhiệm hữu hạn ABC cho 500k')[0]).toMatchObject({kind: 'expense', amount: 500000});
       expect(parse('mình cho Lan 500k')[0]).toMatchObject({kind: 'expense', amount: 500000});

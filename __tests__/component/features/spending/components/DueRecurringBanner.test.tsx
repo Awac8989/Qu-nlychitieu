@@ -28,7 +28,7 @@ describe('DueRecurringBanner', () => {
     await fireEvent.press(screen.getByText('Ghi ngay'));
     expect(onConfirm).toHaveBeenCalledWith(rule);
 
-    await fireEvent.press(screen.getByText('Bỏ qua kỳ này'));
+    await fireEvent.press(screen.getByText('Bỏ qua'));
     expect(onSkip).toHaveBeenCalledWith(rule);
   });
 });

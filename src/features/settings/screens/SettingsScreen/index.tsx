@@ -143,7 +143,7 @@ export const SettingsScreen = () => {
             accessibilityState={{checked: preferences.dailyReminder.config.enabled}}
           />
           {preferences.dailyReminder.config.enabled ? (
-            <View style={[gs.rowCenter, gs.gap8, gs.px14, gs.pb10]}>
+            <View style={[gs.rowCenter, gs.wrap, gs.gap8, gs.px14, gs.pb10]}>
               <PrimaryText size={12} color={colors.secondaryText}>
                 {t('reminder.timeLabel')}
               </PrimaryText>

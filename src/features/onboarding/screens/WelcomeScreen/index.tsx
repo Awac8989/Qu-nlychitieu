@@ -19,10 +19,10 @@ export const WelcomeScreen = () => {
       <FormScroll contentStyle={gs.justifyBetween}>
         <View style={gs.pt15p}>
           <PrimaryText size={28} weight="bold" color={colors.primaryText}>
-            {t('welcome.title')}{' '}
-            <PrimaryText size={28} weight="bold" color={colors.accentGreen}>
-              zero
-            </PrimaryText>
+            {t('welcome.title')}
+          </PrimaryText>
+          <PrimaryText size={28} weight="bold" color={colors.accentGreen}>
+            {t('splash.brandName')}
           </PrimaryText>
           <PrimaryText size={14} color={colors.secondaryText} style={gs.mt6}>
             {t('welcome.subtitle')}

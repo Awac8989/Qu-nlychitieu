@@ -16,8 +16,8 @@ export const SplashScreen = () => {
     <PrimaryView colors={colors}>
       <FormScroll contentStyle={gs.justifyBetween}>
         <View style={gs.pt20p}>
-          <PrimaryText size={72} weight="bold" color={colors.primaryText}>
-            zero
+          <PrimaryText size={40} weight="bold" color={colors.primaryText}>
+            {t('splash.brandName')}
           </PrimaryText>
           <View style={gs.mt10}>
             <PrimaryText size={18} color={colors.secondaryText}>

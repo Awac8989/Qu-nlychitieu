@@ -33,6 +33,7 @@
     "money": "Thu & Nợ"
   },
   "splash": {
+    "brandName": "Quản Lý Chi Tiêu",
     "tagline": "Ghi chép từng đồng.",
     "taglineSuffix": "Riêng tư tuyệt đối."
   },
@@ -279,7 +280,7 @@
     "privacyPolicy": "Chính sách quyền riêng tư",
     "termsAndConditions": "Giấy phép & Điều khoản",
     "version": "Phiên bản",
-    "footerTagline": "Quản Lý Chi Tiêu — Gọn nhẹ, thuần Việt, 100% offline",
+    "footerTagline": "Phát triển bởi minhquandoan · 100% offline, dữ liệu chỉ lưu trên máy bạn",
     "exportShareTitle": "Xuất dữ liệu Quản Lý Chi Tiêu",
     "deleteBackupPrompt": "Nên xuất một bản sao lưu trước khi xóa sạch dữ liệu. Bạn muốn sao lưu trước không?",
     "deleteBackupFailed": "Chưa lưu được bản sao lưu nên dữ liệu chưa bị xóa. Hãy thử sao lưu lại hoặc chọn Bỏ qua nếu vẫn muốn xóa.",
@@ -675,7 +676,7 @@
     "dueBanner_one": "Có {{count}} khoản định kỳ đến hạn",
     "dueBanner_other": "Có {{count}} khoản định kỳ đến hạn",
     "confirmNow": "Ghi ngay",
-    "skipOnce": "Bỏ qua kỳ này",
+    "skipOnce": "Bỏ qua",
     "paused": "Đang tạm dừng",
     "active": "Đang bật",
     "deleteConfirm": "Xóa quy tắc định kỳ “{{title}}”?"

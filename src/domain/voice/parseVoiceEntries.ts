@@ -647,6 +647,11 @@ const INCOME_KEYWORDS_ACCENTED: readonly string[] = [
   'lợi nhuận',
   'thu về',
   'tiền vào',
+  'tiền đang có',
+  'đang có',
+  'hiện có',
+  'số dư',
+  'số dư hiện có',
   'cổ tức',
   'hoàn tiền',
   'được hoàn',
@@ -686,7 +691,10 @@ const matchesIncomeKeyword = (text: string, hasDiacritics: boolean): boolean => 
       hasPhrase(norm, 'tien lai') ||
       hasPhrase(norm, 'mung cuoi') ||
       hasPhrase(norm, 'li xi') ||
-      hasPhrase(norm, 'mung tuoi'))
+      hasPhrase(norm, 'mung tuoi') ||
+      hasPhrase(norm, 'dang co') ||
+      hasPhrase(norm, 'hien co') ||
+      hasPhrase(norm, 'so du'))
   ) {
     return false;
   }
