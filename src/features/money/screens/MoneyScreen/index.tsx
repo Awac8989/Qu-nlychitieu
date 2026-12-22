@@ -19,6 +19,8 @@ import {EmptyState} from '../../../../ui/atoms/EmptyState';
 import {useFormatAmount} from '../../../../ui/hooks/useFormatAmount';
 import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
 import {useDataError} from '../../../../ui/hooks/useDataError';
+import {DueDebtRemindersBanner} from '../../../../ui/molecules/DueDebtRemindersBanner';
+import {useDueDebtReminders} from '../../../../ui/hooks/useDueDebtReminders';
 import {gs} from '../../../../ui/globalStyles';
 
 /** Thunk domains the Money tab loads from. */
@@ -58,6 +60,7 @@ export const MoneyScreen = () => {
   const {showAlert} = useDialog();
   const {yearMonth} = month;
   const [part, setPart] = useState<MoneyPart>('received');
+  const {reminders: dueDebtReminders, settleReminder, snoozeReminder, dismissReminder} = useDueDebtReminders();
 
   const handleCopy = useCallback(() => {
     logRejection(
@@ -189,6 +192,13 @@ export const MoneyScreen = () => {
       </View>
       <View style={gs.px16}>
         <DataErrorBanner domains={MONEY_DOMAINS} />
+        <DueDebtRemindersBanner
+          reminders={dueDebtReminders}
+          onSettle={settleReminder}
+          onSnooze={snoozeReminder}
+          onDismiss={dismissReminder}
+          containerStyle={gs.mb12}
+        />
       </View>
       <View style={[gs.px16, gs.mb15]}>
         <SegmentedTabs<MoneyPart>

@@ -14,6 +14,8 @@ import {CategoryScreen} from '../features/categories/screens/CategoryScreen';
 import {SettingsScreen} from '../features/settings/screens/SettingsScreen';
 import {DiagnosticsScreen} from '../features/settings/screens/DiagnosticsScreen';
 import {AddTransactionsScreen} from '../features/spending/screens/AddTransactionsScreen';
+import {SearchTransactionsScreen} from '../features/spending/screens/SearchTransactionsScreen';
+import {RecurringScreen} from '../features/money/screens/RecurringScreen';
 import {QuickAddScreen} from '../features/widgets/screens/QuickAddScreen';
 import {UpdateTransactionScreen} from '../features/spending/screens/UpdateTransactionScreen';
 import {RefundScreen} from '../features/spending/screens/RefundScreen';
@@ -171,6 +173,8 @@ export const HomeStack = () => {
       <Stack.Screen name="TabStack" component={TabStack} />
       <Stack.Screen name="SettingsScreen" component={SettingsScreen} />
       <Stack.Screen name="AddTransactionsScreen" component={AddTransactionsScreen} />
+      <Stack.Screen name="SearchTransactionsScreen" component={SearchTransactionsScreen} />
+      <Stack.Screen name="RecurringScreen" component={RecurringScreen} />
       <Stack.Screen name="QuickAddScreen" component={QuickAddScreen} options={quickAddOptions} />
       <Stack.Screen name="UpdateTransactionScreen" component={UpdateTransactionScreen} />
       <Stack.Screen name="RefundScreen" component={RefundScreen} />

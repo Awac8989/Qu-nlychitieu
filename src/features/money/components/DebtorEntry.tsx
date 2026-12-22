@@ -11,7 +11,7 @@ import {CategoryContainer} from '../../../ui/molecules/CategoryContainer';
 import {CustomInput} from '../../../ui/atoms/CustomInput';
 import {PrimaryButton} from '../../../ui/atoms/PrimaryButton';
 import {logRejection} from '../../../platform/errorLog';
-import {nameSchema} from '../../../i18n/validationSchema';
+import {debtorNameSchema} from '../../../i18n/validationSchema';
 import {gs} from '../../../ui/globalStyles';
 import {useDebtorForm, type EditedDebtor} from '../hooks/useDebtorForm';
 
@@ -61,7 +61,7 @@ const DebtorEntryComponent: React.FC<DebtorEntryProps> = ({editing}) => {
             setInput={setDebtorTitle}
             placeholder={t('debtor.namePlaceholder')}
             label={t('debtor.nameLabel')}
-            schema={nameSchema}
+            schema={debtorNameSchema}
             externalError={isDuplicate ? t('validation.duplicateDebtor') : undefined}
           />
         </View>

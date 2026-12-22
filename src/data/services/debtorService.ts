@@ -3,6 +3,8 @@ import {nanoid} from 'nanoid';
 import {database} from '../database/database';
 import {Debtor} from '../database/models/Debtor';
 import {Debt} from '../database/models/Debt';
+import {DebtReminder} from '../database/models/DebtReminder';
+import {formatDebtorName, matchDebtorByName} from '../../domain/debtorMatch';
 import {sanitizeString, DEFAULTS} from '../../domain/sanitize';
 import {assertUserId} from './assertUserId';
 import {isRecordNotFound} from './recordNotFound';
@@ -36,14 +38,64 @@ export const createDebtor = async (
   return id;
 };
 
+const PERSON_DEBTOR_TYPE = 'Person';
+const PERSON_DEBTOR_ICON = 'user';
+const PERSON_DEBTOR_COLOR = '#3A85B5';
+
 /**
- * Permanently deletes a debtor by ID
+ * Finds an existing active debtor matching `rawName` (accent-insensitive,
+ * preferring people), or creates a new Person debtor with canonical styling.
+ */
+export const findOrCreatePersonDebtor = async (
+  userId: string,
+  rawName: string,
+): Promise<{id: string; title: string; created: boolean}> => {
+  assertUserId(userId, 'debtor');
+  const formattedTitle = formatDebtorName(rawName);
+  if (!formattedTitle) {
+    throw new Error('Cannot create debtor: name is empty');
+  }
+  let result: {id: string; title: string; created: boolean} = {
+    id: '',
+    title: formattedTitle,
+    created: false,
+  };
+  await database.write(async () => {
+    const debtors = await database.get<Debtor>('debtors').query(Q.where('user_id', userId)).fetch();
+    const matched = matchDebtorByName(rawName, debtors);
+    if (matched) {
+      result = {id: matched.id, title: matched.title, created: false};
+      return;
+    }
+    const id = nanoid(24);
+    await database.get<Debtor>('debtors').create(debtor => {
+      debtor._raw.id = id;
+      debtor.title = formattedTitle;
+      debtor.type = PERSON_DEBTOR_TYPE;
+      debtor.debtorStatus = true;
+      debtor.userId = userId;
+      debtor.icon = sanitizeString(PERSON_DEBTOR_ICON, DEFAULTS.icon);
+      debtor.color = sanitizeString(PERSON_DEBTOR_COLOR, DEFAULTS.color);
+    });
+    result = {id, title: formattedTitle, created: true};
+  });
+  return result;
+};
+
+/**
+ * Permanently deletes a debtor by ID, cascading its debts and debt reminders
+ * in a single atomic batch.
  */
 export const deleteDebtorById = async (debtorId: string): Promise<void> => {
   await database.write(async () => {
     const debtor = await database.get<Debtor>('debtors').find(debtorId);
     const debts = await database.get<Debt>('debts').query(Q.where('debtor_id', debtorId)).fetch();
-    await database.batch(...debts.map(debt => debt.prepareDestroyPermanently()), debtor.prepareDestroyPermanently());
+    const reminders = await database.get<DebtReminder>('debt_reminders').query(Q.where('debtor_id', debtorId)).fetch();
+    await database.batch(
+      ...debts.map(debt => debt.prepareDestroyPermanently()),
+      ...reminders.map(reminder => reminder.prepareDestroyPermanently()),
+      debtor.prepareDestroyPermanently(),
+    );
   });
 };
 

@@ -11,9 +11,10 @@ import {useTranslation} from 'react-i18next';
 
 interface HeaderContainerProps {
   headerText: string;
+  rightExtraAction?: React.ReactNode;
 }
 
-const HeaderContainerComponent: React.FC<HeaderContainerProps> = ({headerText}) => {
+const HeaderContainerComponent: React.FC<HeaderContainerProps> = ({headerText, rightExtraAction}) => {
   const colors = useThemeColors();
   const {t} = useTranslation();
   const {userName} = useUserName();
@@ -39,13 +40,16 @@ const HeaderContainerComponent: React.FC<HeaderContainerProps> = ({headerText}) 
           {headerText}
         </PrimaryText>
       </View>
-      <TouchableOpacity
-        onPress={() => navigate('SettingsScreen')}
-        hitSlop={hitSlop}
-        accessibilityRole="button"
-        accessibilityLabel={t('settings.title')}>
-        <Icon name="settings" size={22} color={colors.secondaryText} />
-      </TouchableOpacity>
+      <View style={[gs.rowCenter, gs.gap16]}>
+        {rightExtraAction}
+        <TouchableOpacity
+          onPress={() => navigate('SettingsScreen')}
+          hitSlop={hitSlop}
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.title')}>
+          <Icon name="settings" size={22} color={colors.secondaryText} />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };

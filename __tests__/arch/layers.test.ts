@@ -69,7 +69,11 @@ describe('the rules themselves', () => {
         fs.writeFileSync(path.join(dir, file), text);
       }
       // Packages resolve as they do for src/ (the package rules match resolved paths).
-      fs.symlinkSync(fromRoot('node_modules'), path.join(dir, 'node_modules'));
+      fs.symlinkSync(
+        fromRoot('node_modules'),
+        path.join(dir, 'node_modules'),
+        process.platform === 'win32' ? 'junction' : 'dir',
+      );
       // A package by its name, not the file its manifest happens to point at.
       const packageOf = (to: string) => to.replace(/^node_modules\/((?:@[^/]+\/)?[^/]+)\/.*$/, '$1');
       const found = cruise(dir)

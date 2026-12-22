@@ -10,24 +10,15 @@
  * Tickets: M20.
  */
 
-import {getMonthNames, setDayjsLocale} from '../../../src/platform/dateFormat';
+import {getMonthNames} from '../../../src/platform/dateFormat';
 import {daysInMonth, toYearMonth, firstWeekdayOfMonth} from '../../../src/domain/dates';
 
-describe('month names after a locale change', () => {
-  afterEach(() => {
-    setDayjsLocale('en');
-  });
-
-  it('refreshes the cached month list', () => {
-    const english = getMonthNames();
-    expect(english[0]).toBe('January');
-
-    setDayjsLocale('fr');
-    const french = getMonthNames();
-    expect(french[0]).not.toBe('January');
-
-    setDayjsLocale('en');
-    expect(getMonthNames()[0]).toBe('January');
+describe('Vietnamese month names', () => {
+  it('returns 12 Vietnamese month names from dayjs/locale/vi', () => {
+    const months = getMonthNames();
+    expect(months).toHaveLength(12);
+    expect(months[0]).toMatch(/tháng 1/i);
+    expect(months[11]).toMatch(/tháng 12/i);
   });
 });
 

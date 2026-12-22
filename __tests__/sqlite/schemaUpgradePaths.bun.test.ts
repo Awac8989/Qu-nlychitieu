@@ -18,6 +18,8 @@ import {encodeMigrationSteps, encodeSchema} from '@nozbe/watermelondb/adapters/s
 import {schema} from '../../src/data/database/schema';
 import {migrations} from '../../src/data/database/migrations';
 import {V5_TABLES} from '../../src/data/database/v5Tables';
+import {V6_TABLES} from '../../src/data/database/v6Tables';
+import {V7_TABLES} from '../../src/data/database/v7Tables';
 import {EXPENSES_USER_DATE_INDEX_SQL} from '../../src/data/database/indexes';
 import {epochFromIsoDate} from '../../src/domain/isoEpoch';
 
@@ -26,9 +28,11 @@ interface SchemaRow {
   sql: string;
 }
 
-type Historic = 1 | 2 | 3 | 4;
+type Historic = 1 | 2 | 3 | 4 | 5 | 6;
 
 const V5_TABLE_NAMES = new Set(V5_TABLES.map(t => t.name));
+const V6_TABLE_NAMES = new Set(V6_TABLES.map(t => t.name));
+const V7_TABLE_NAMES = new Set(V7_TABLES.map(t => t.name));
 const V5_COLUMNS = new Set(['account_id', 'created_at', 'updated_at', 'kind', 'sort_order']);
 
 /** The tables as they were at `version`, rebuilt from today's definitions. */
@@ -36,21 +40,28 @@ const historicSchema = (version: Historic) =>
   appSchema({
     version,
     tables: Object.values(schema.tables)
-      .filter(table => !V5_TABLE_NAMES.has(table.name))
+      .filter(table => !V7_TABLE_NAMES.has(table.name))
+      .filter(table => version >= 6 || !V6_TABLE_NAMES.has(table.name))
+      .filter(table => version >= 5 || !V5_TABLE_NAMES.has(table.name))
       .filter(table => version >= 3 || table.name !== 'budgets')
       .map(table =>
         tableSchema({
           name: table.name,
           columns: Object.values(table.columns)
-            .filter(column => !V5_COLUMNS.has(column.name))
+            .filter(column => version >= 5 || !V5_COLUMNS.has(column.name))
             .map(column =>
               // 2.0 shipped category_status / debtor_status without indexes.
               version === 1 && (column.name === 'category_status' || column.name === 'debtor_status')
                 ? {...column, isIndexed: false}
                 : column,
             ),
-          // 2.7.1 (v4) created the composite index on fresh installs.
-          unsafeSql: version === 4 && table.name === 'expenses' ? sql => sql + EXPENSES_USER_DATE_INDEX_SQL : undefined,
+          // Preserve indexes on historic v4, v5 & v6 tables so fresh vs upgraded match.
+          unsafeSql:
+            version >= 5
+              ? table.unsafeSql
+              : version === 4 && table.name === 'expenses'
+                ? sql => sql + EXPENSES_USER_DATE_INDEX_SQL
+                : undefined,
         }),
       ),
   });
@@ -117,7 +128,28 @@ describe('schema upgrade paths', () => {
   it('covers every shipped generation: migrations start at schema 1 and end at the current version', () => {
     expect(migrations.minVersion).toBe(1);
     expect(migrations.maxVersion).toBe(schema.version);
-    expect(schema.version).toBe(5);
+    expect(schema.version).toBe(7);
+  });
+
+  it('upgrades schema 5 → current by creating recurring_rules and debt_reminders while matching a fresh install', () => {
+    const db = new Database(':memory:');
+    db.exec(encodeSchema(historicSchema(5)));
+    db.exec('pragma user_version = 5');
+    upgrade(db, 5);
+    expect(structure(db)).toEqual(structure(fresh));
+    expect(count(db, 'recurring_rules')).toBe(0);
+    expect(count(db, 'debt_reminders')).toBe(0);
+    db.close();
+  });
+
+  it('upgrades schema 6 → 7 by creating debt_reminders while matching a fresh install', () => {
+    const db = new Database(':memory:');
+    db.exec(encodeSchema(historicSchema(6)));
+    db.exec('pragma user_version = 6');
+    upgrade(db, 6);
+    expect(structure(db)).toEqual(structure(fresh));
+    expect(count(db, 'debt_reminders')).toBe(0);
+    db.close();
   });
 
   it.each([1, 2, 3, 4] as const)('schema %i → current, with the SQL the adapter runs, keeps every row', from => {

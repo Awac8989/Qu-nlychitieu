@@ -8,3 +8,5 @@ export {Budget} from './Budget';
 export {Account} from './Account';
 export {Refund} from './Refund';
 export {Income} from './Income';
+export {RecurringRule} from './RecurringRule';
+export {DebtReminder} from './DebtReminder';

@@ -12,6 +12,7 @@ import {assertExpenseEditKeepsRefunds, prepareDestroyRefundsOf} from './refundSe
 import {isUsersCategoryOfKind} from './categoryKind';
 import {categoryRefsOf} from './categoryRefs';
 import {toMoneyUnits} from '../../domain/money';
+import {compareDateKeys} from '../../domain/dates';
 import type {CategoryRef, ExpenseWithCategory} from '../../domain/types';
 
 const mapExpenseWithCategory = (e: Expense, categoryMap: ReadonlyMap<string, CategoryRef>): ExpenseWithCategory => ({
@@ -283,6 +284,16 @@ export const findCategoryIdForTitle = async (userId: string, title: string): Pro
     .unsafeFetchRaw()) as Array<{category_id?: unknown}>;
   const id = rows[0]?.category_id;
   return typeof id === 'string' && id !== '' ? id : null;
+};
+
+/**
+ * Gets all expenses for a user sorted newest-first for accent-insensitive
+ * search & filter (bounded by user_id).
+ */
+export const getAllExpensesForSearch = async (userId: string): Promise<ExpenseWithCategory[]> => {
+  assertUserId(userId, 'expense');
+  const [rows, categoryMap] = await Promise.all([fetchExpenseRows(Q.where('user_id', userId)), categoryRefsOf(userId)]);
+  return rows.map(row => mapRawExpense(row, categoryMap)).sort((a, b) => compareDateKeys(a.date, b.date, -1));
 };
 
 /**

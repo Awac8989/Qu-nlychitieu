@@ -19,6 +19,8 @@ import {useFormatAmount} from '../../../../ui/hooks/useFormatAmount';
 import {gs, hitSlop} from '../../../../ui/globalStyles';
 import {hexToRgba} from '../../../../ui/colorUtils';
 import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
+import {DueDebtRemindersBanner} from '../../../../ui/molecules/DueDebtRemindersBanner';
+import {useDueDebtReminders} from '../../../../ui/hooks/useDueDebtReminders';
 import {logRejection} from '../../../../platform/errorLog';
 
 export const IndividualDebtsScreen = () => {
@@ -42,6 +44,12 @@ export const IndividualDebtsScreen = () => {
   } = useIndividualDebts(route);
   const {t} = useTranslation();
   const formatAmount = useFormatAmount();
+  const {
+    reminders: dueDebtReminders,
+    settleReminder,
+    snoozeReminder,
+    dismissReminder,
+  } = useDueDebtReminders({debtorId});
 
   const [debtsType, setDebtsType] = useState<DebtType>(BORROW);
   const currentDebts = debtsType === BORROW ? sortedBorrowings : sortedLendings;
@@ -131,6 +139,14 @@ export const IndividualDebtsScreen = () => {
           </View>
         </View>
 
+        <DueDebtRemindersBanner
+          reminders={dueDebtReminders}
+          onSettle={settleReminder}
+          onSnooze={snoozeReminder}
+          onDismiss={dismissReminder}
+          containerStyle={gs.mb12}
+        />
+
         <View style={[gs.row, gs.gap8, gs.mb15]}>
           <TouchableOpacity
             onPress={() => setDebtsType(BORROW)}
@@ -186,6 +202,10 @@ export const IndividualDebtsScreen = () => {
       totalBorrowings,
       totalLendings,
       t,
+      dueDebtReminders,
+      settleReminder,
+      snoozeReminder,
+      dismissReminder,
     ],
   );
 

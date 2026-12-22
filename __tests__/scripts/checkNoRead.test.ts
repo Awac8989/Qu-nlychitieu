@@ -59,8 +59,21 @@ it('passes a clean tree (the debug manifest’s INTERNET never ships)', () => {
   expect(result.status).toBe(0);
 });
 
+it('allows RECORD_AUDIO and POST_NOTIFICATIONS while still forbidding INTERNET', () => {
+  const withAllowed = run({
+    appManifest: manifest(
+      permission('READ_EXTERNAL_STORAGE', 32),
+      permission('WRITE_EXTERNAL_STORAGE', 32),
+      permission('RECORD_AUDIO'),
+      permission('POST_NOTIFICATIONS'),
+    ),
+  });
+  expect(withAllowed.status).toBe(0);
+  expect(withAllowed.output).toContain('check-no-read: clean');
+});
+
 it.each([
-  ['a permission nobody listed', {appManifest: manifest(permission('POST_NOTIFICATIONS'))}, 'POST_NOTIFICATIONS'],
+  ['a permission nobody listed', {appManifest: manifest(permission('READ_CONTACTS'))}, 'READ_CONTACTS'],
   ['the network', {appManifest: manifest(permission('INTERNET'))}, 'INTERNET'],
   [
     'a dependency asking for calendars',

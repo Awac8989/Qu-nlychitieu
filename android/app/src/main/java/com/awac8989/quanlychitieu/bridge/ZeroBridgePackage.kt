@@ -17,11 +17,19 @@ class ZeroBridgePackage : BaseReactPackage() {
       when (name) {
         NativeWidgetBridgeSpec.NAME -> WidgetBridgeModule(reactContext)
         NativeQuickAddWindowSpec.NAME -> QuickAddWindowModule(reactContext)
+        NativeVoiceInputSpec.NAME -> VoiceInputModule(reactContext)
+        NativeDailyReminderSpec.NAME -> DailyReminderModule(reactContext)
         else -> null
       }
 
   override fun getReactModuleInfoProvider(): ReactModuleInfoProvider = ReactModuleInfoProvider {
-    listOf(NativeWidgetBridgeSpec.NAME, NativeQuickAddWindowSpec.NAME).associateWith { name ->
+    listOf(
+            NativeWidgetBridgeSpec.NAME,
+            NativeQuickAddWindowSpec.NAME,
+            NativeVoiceInputSpec.NAME,
+            NativeDailyReminderSpec.NAME,
+        )
+        .associateWith { name ->
       ReactModuleInfo(
           name = name,
           className = name,

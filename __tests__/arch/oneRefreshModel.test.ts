@@ -21,7 +21,7 @@ const walk = (dir: string): string[] =>
 
 const sources = walk(fromRoot('src'))
   .filter(file => /\.tsx?$/.test(file))
-  .map(file => ({file: path.relative(fromRoot(), file), text: fs.readFileSync(file, 'utf8')}));
+  .map(file => ({file: path.relative(fromRoot(), file).replace(/\\/g, '/'), text: fs.readFileSync(file, 'utf8')}));
 
 const FOCUS_EFFECT_ALLOWED = new Set([
   'src/ui/hooks/useFreshWhileFocused.ts',

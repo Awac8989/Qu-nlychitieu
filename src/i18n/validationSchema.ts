@@ -46,6 +46,13 @@ export const nameSchema = rules<string>(
   [value => value.length <= 50, () => i18n.t('validation.nameMaxLength')],
 );
 
+/** Debtor names allow 2-character names (e.g. Vietnamese "An", "Vy", "Tú"). */
+export const debtorNameSchema = rules<string>(
+  [value => NAME_PATTERN.test(value), () => i18n.t('validation.nameLettersOnly')],
+  [value => value.length >= 2, () => i18n.t('validation.nameMinLength')],
+  [value => value.length <= 50, () => i18n.t('validation.nameMaxLength')],
+);
+
 export const expenseSchema = rules<string>(
   [value => value.length >= 1, () => i18n.t('validation.expenseMinLength')],
   [value => value.length <= 25, () => i18n.t('validation.expenseMaxLength')],

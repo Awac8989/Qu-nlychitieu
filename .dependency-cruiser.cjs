@@ -130,9 +130,9 @@ module.exports = {
     },
     {
       name: 'native-gateway',
-      comment: 'only features/widgets/bridge.ts talks to the widget module',
+      comment: 'only features/widgets/bridge.ts, ui/voiceBridge.ts and ui/reminderBridge.ts talk to src/native',
       severity: 'error',
-      from: {path: '^src/', pathNot: '^src/features/widgets/bridge\\.ts$'},
+      from: {path: '^src/', pathNot: '^src/(features/widgets/bridge|ui/voiceBridge|ui/reminderBridge)\\.ts$'},
       to: {...RUNTIME, path: '^src/native/'},
     },
     {

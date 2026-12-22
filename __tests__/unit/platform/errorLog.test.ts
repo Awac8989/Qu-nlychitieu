@@ -56,7 +56,7 @@ describe('formatErrorReport', () => {
     const report = formatErrorReport([entry({})], meta);
     const lines = report.split('\n');
     expect(lines[0]).toContain(SUPPORT_EMAIL);
-    expect(lines[1]).toBe('app: zero 2.6.7');
+    expect(lines[1]).toBe('app: QuanLyChiTieu 2.6.7');
     expect(lines[2]).toBe('device: motorola moto g84 5G');
     expect(lines[3]).toBe('os: android 15');
   });
@@ -96,7 +96,7 @@ describe('buildErrorMailto', () => {
   it('addresses the support inbox and names version, OS and device in the subject', () => {
     const url = buildErrorMailto([entry({})], meta);
     expect(url.startsWith(`mailto:${SUPPORT_EMAIL}?`)).toBe(true);
-    expect(decode(url).subject).toBe('zero 2.6.8 · android 15 · motorola moto g84 5G · error report');
+    expect(decode(url).subject).toBe('QuanLyChiTieu 2.6.8 · android 15 · motorola moto g84 5G · error report');
   });
 
   it('carries the same report text the share sheet gets, newline-safe', () => {

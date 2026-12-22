@@ -10,7 +10,7 @@ export type WeekStartDay = 'sunday' | 'monday';
 export const weekStartPreference = createMmkvPreference<WeekStartDay>(
   'weekStartDay',
   oneOf(['sunday', 'monday']),
-  'sunday',
+  'monday',
 );
 
 /** How many positions the Sunday-first weekday arrays shift left. @internal test */

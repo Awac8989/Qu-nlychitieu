@@ -54,9 +54,9 @@ it('an existing user sees "Updating your data…", then the screens, which draw 
   expect(StorageService.getItemSync('database_schema_version')).toBeNull(); // as on 2.7.1
 
   await render(<App />);
-  expect(screen.getByText('Updating your data…')).toBeOnTheScreen();
+  expect(screen.getByText('Đang cập nhật dữ liệu…')).toBeOnTheScreen();
   expect(await screen.findByText('screens')).toBeOnTheScreen();
-  expect(screen.queryByText('Updating your data…')).toBeNull();
+  expect(screen.queryByText('Đang cập nhật dữ liệu…')).toBeNull();
   // Home's first draw already has the month: no empty frame, no second commit for it.
   expect(mockFirstDraw.titles).toEqual(['Chai']);
   expect(selectExpenseData(store.getState(), formatDate(new Date(), 'YYYY-MM')).map(e => e.title)).toEqual(['Chai']);

@@ -7,6 +7,7 @@
 
 import {
   nameSchema,
+  debtorNameSchema,
   categorySchema,
   expenseAmountSchema,
   expenseSchema,
@@ -42,6 +43,30 @@ describe('nameSchema — scripts', () => {
     expect(nameSchema.isValid('abc')).toBe(true);
     expect(nameSchema.isValid('a'.repeat(50))).toBe(true);
     expect(nameSchema.isValid('a'.repeat(51))).toBe(false);
+    expect(nameSchema.issues('a'.repeat(51))).toHaveLength(1);
+  });
+});
+
+describe('debtorNameSchema', () => {
+  it('accepts 2-character Vietnamese names while enforcing character and length rules', () => {
+    expect(debtorNameSchema.isValid('An')).toBe(true);
+    expect(debtorNameSchema.isValid('Tú')).toBe(true);
+    expect(debtorNameSchema.isValid('Vy')).toBe(true);
+    expect(debtorNameSchema.isValid('Anh Hùng')).toBe(true);
+    expect(debtorNameSchema.isValid('A')).toBe(false);
+    expect(debtorNameSchema.isValid('A1')).toBe(false);
+    expect(debtorNameSchema.isValid('a'.repeat(50))).toBe(true);
+    expect(debtorNameSchema.isValid('a'.repeat(51))).toBe(false);
+  });
+
+  it('produces localized issue messages for every broken debtor name rule', () => {
+    expect(debtorNameSchema.issues('An')).toEqual([]);
+    const shortAndInvalid = debtorNameSchema.issues('1');
+    expect(shortAndInvalid).toHaveLength(2);
+    expect(shortAndInvalid.every(i => Boolean(i.message))).toBe(true);
+    const tooLong = debtorNameSchema.issues('a'.repeat(51));
+    expect(tooLong).toHaveLength(1);
+    expect(tooLong[0]?.message).toBeTruthy();
   });
 });
 
@@ -51,10 +76,12 @@ describe('categorySchema', () => {
     expect(categorySchema.isValid('Fuel 2')).toBe(true);
   });
 
-  it('enforces the length bounds', () => {
+  it('enforces the length bounds and reports issue messages', () => {
     expect(categorySchema.isValid('')).toBe(false);
     expect(categorySchema.isValid('a'.repeat(40))).toBe(true);
     expect(categorySchema.isValid('a'.repeat(41))).toBe(false);
+    expect(categorySchema.issues('')).toHaveLength(2);
+    expect(categorySchema.issues('a'.repeat(41))).toHaveLength(1);
   });
 });
 
@@ -97,11 +124,15 @@ describe('expenseAmountSchema', () => {
     expect(getAmountLimits(undefined).decimals).toBe(2);
   });
 
-  it('states the real minimum in its message', () => {
+  it('states the real minimum and decimal limit in its messages', () => {
     const issues = expenseAmountSchema.issues(0);
     expect(issues).toHaveLength(1);
     // The copy used to say "cannot be less than 0" while rejecting 0.005.
     expect(issues[0]?.message).toContain('0.01');
+    // Default currency-agnostic schema (undefined currencyCode) reports excess decimals.
+    const decimalIssues = expenseAmountSchema.issues(1.234);
+    expect(decimalIssues).toHaveLength(1);
+    expect(decimalIssues[0]?.message).toBeTruthy();
   });
 });
 
@@ -114,6 +145,7 @@ describe('message evaluation', () => {
     const second = expenseSchema.issues('')[0]?.message;
     expect(first).toBeTruthy();
     expect(first).toBe(second);
+    expect(expenseSchema.issues('a'.repeat(26))).toHaveLength(1);
   });
 });
 

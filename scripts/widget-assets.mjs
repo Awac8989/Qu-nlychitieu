@@ -117,7 +117,7 @@ const renderCatalog = byLocale => {
     }
     strings[key] = {extractionState: 'manual', localizations};
   }
-  return `${JSON.stringify({sourceLanguage: 'en', strings, version: '1.0'}, null, 2)}\n`;
+  return `${JSON.stringify({sourceLanguage: 'vi', strings, version: '1.0'}, null, 2)}\n`;
 };
 
 /**
@@ -139,9 +139,9 @@ const escape = value =>
     .replaceAll('"', '\\"')
     .replace(/^([@?])/, '\\$1');
 
-/** Android resource folder for a locale file name: en → values, pt-BR → values-pt-rBR. */
+/** Android resource folder for a locale file name: vi → values, other → values-<lang>. */
 const folderFor = locale => {
-  if (locale === 'en') return 'values';
+  if (locale === 'vi') return 'values';
   const [lang, region] = locale.split('-');
   return region ? `values-${lang}-r${region}` : `values-${lang}`;
 };
@@ -167,11 +167,11 @@ const outputs = fs
     const widget = JSON.parse(fs.readFileSync(path.join(localesDir, file), 'utf8')).widget ?? {};
     const missing = [...Object.keys(KEYS), 'left'].filter(k => typeof widget[k] !== 'string');
     if (missing.length > 0) {
-      if (locale === 'en') {
-        console.error(`widget-assets: en.json lacks widget.${missing.join(', widget.')}`);
+      if (locale === 'vi') {
+        console.error(`widget-assets: vi.json lacks widget.${missing.join(', widget.')}`);
         process.exit(1);
       }
-      return null; // an incomplete translation falls back to English on the device
+      return null;
     }
     return {target: path.join(resDir, folderFor(locale), 'widget_strings.xml'), content: render(widget)};
   })
@@ -182,10 +182,10 @@ const allLocales = fs
   .filter(f => f.endsWith('.json'))
   .map(file => [file.replace(/\.json$/, ''), JSON.parse(fs.readFileSync(path.join(localesDir, file), 'utf8'))]);
 const missingIos = Object.entries(IOS_KEYS).filter(
-  ([, spec]) => iosValue(Object.fromEntries(allLocales).en, spec) === undefined,
+  ([, spec]) => iosValue(Object.fromEntries(allLocales).vi, spec) === undefined,
 );
 if (missingIos.length > 0) {
-  console.error(`widget-assets: en.json lacks ${missingIos.map(([, [dotted]]) => dotted).join(', ')}`);
+  console.error(`widget-assets: vi.json lacks ${missingIos.map(([, [dotted]]) => dotted).join(', ')}`);
   process.exit(1);
 }
 outputs.push({target: IOS_CATALOG, content: renderCatalog(allLocales)});

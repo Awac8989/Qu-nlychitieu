@@ -219,10 +219,38 @@ export const useExpenseForm = (editing?: EditedExpense, draft?: QuickAddDraft) =
     setSelectedCategories(current => (current.some(selected => selected.id === category.id) ? [] : [category]));
   }, []);
 
+  const applyVoiceExpense = useCallback(
+    (parsed: {title: string; amountText: string; date?: string; categoryId?: string}) => {
+      if (parsed.title) {
+        setExpenseTitle(parsed.title);
+      }
+      if (parsed.amountText) {
+        setExpenseAmount(parsed.amountText);
+      }
+      if (parsed.date) {
+        setCreatedAt(parsed.date);
+      }
+      if (parsed.categoryId) {
+        const match = matchCategory(categories, {id: parsed.categoryId});
+        if (match.length > 0) {
+          setCategoryChosen(true);
+          lookup.current++;
+          suggested.current = false;
+          setFromHistory(false);
+          setSelectedCategories(match);
+        }
+      } else {
+        setCategoryChosen(false);
+      }
+    },
+    [categories],
+  );
+
   return {
     categories,
     selectedCategories,
     toggleCategorySelection,
+    applyVoiceExpense,
     addCategory,
     /** The chosen category came from an earlier expense with this title (shown as a hint). */
     fromHistory,

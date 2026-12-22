@@ -42,10 +42,10 @@ describe('formatDisplayDate', () => {
     expect(formatDisplayDate(undefined, 'date', 'en-US')).toBe('');
   });
 
-  it('falls back to en-US for a locale Intl rejects, logging it once', () => {
+  it('falls back to vi-VN for a locale Intl rejects, logging it once', () => {
     clearErrorLog();
-    expect(formatDisplayDate('2026-10-31', 'date', 'bad_TAG!')).toBe('Oct 31, 2026');
-    expect(formatDisplayDate('2026-10-30', 'date', 'bad_TAG!')).toBe('Oct 30, 2026');
+    expect(formatDisplayDate('2026-10-31', 'date', 'bad_TAG!')).toBe(formatDisplayDate('2026-10-31', 'date', 'vi-VN'));
+    expect(formatDisplayDate('2026-10-30', 'date', 'bad_TAG!')).toBe(formatDisplayDate('2026-10-30', 'date', 'vi-VN'));
     expect(getErrorLog()).toHaveLength(1);
   });
 

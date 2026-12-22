@@ -9,11 +9,11 @@ import {ChangeNameSheet} from '../ui/sheets/ChangeNameSheet';
 import {MonthYearPickerSheet} from '../ui/sheets/MonthYearPickerSheet';
 import {ThemePickerSheet} from '../features/settings/sheets/ThemePickerSheet';
 import {WeekStartPickerSheet} from '../features/settings/sheets/WeekStartPickerSheet';
-import {LanguagePickerSheet} from '../features/settings/sheets/LanguagePickerSheet';
 import {BudgetSheet} from '../ui/sheets/BudgetSheet';
 import type {BudgetScopeList} from '../domain/budgetScopes';
 import {RowActionsSheet} from '../ui/sheets/RowActionsSheet';
 import {ListSortSheet} from '../features/spending/sheets/ListSortSheet';
+import {VoiceQuickSheet} from '../features/spending/sheets/VoiceQuickSheet';
 import type {RowExtraAction} from '../ui/hooks/useRowActions';
 // Loaded at startup on purpose, and it must stay: see below.
 import '../ui/atoms/CustomBottomSheet';
@@ -47,16 +47,15 @@ registerSheet('theme-picker-sheet', (props: SheetProps<'theme-picker-sheet'>) =>
 registerSheet('week-start-picker-sheet', (props: SheetProps<'week-start-picker-sheet'>) => (
   <WeekStartPickerSheet {...props} />
 ));
-registerSheet('language-picker-sheet', (props: SheetProps<'language-picker-sheet'>) => (
-  <LanguagePickerSheet {...props} />
-));
 registerSheet('budget-sheet', (props: SheetProps<'budget-sheet'>) => <BudgetSheet {...props} />);
 registerSheet('row-actions-sheet', (props: SheetProps<'row-actions-sheet'>) => <RowActionsSheet {...props} />);
 registerSheet('list-sort-sheet', (props: SheetProps<'list-sort-sheet'>) => <ListSortSheet {...props} />);
+registerSheet('voice-quick-sheet', (props: SheetProps<'voice-quick-sheet'>) => <VoiceQuickSheet {...props} />);
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
     'list-sort-sheet': SheetDefinition;
+    'voice-quick-sheet': SheetDefinition;
     'icon-picker-sheet': SheetDefinition<{
       payload: {
         selectedIcon?: string;
@@ -107,12 +106,6 @@ declare module 'react-native-actions-sheet' {
       payload: {
         current?: 'sunday' | 'monday';
         onSelect?: (day: 'sunday' | 'monday') => void;
-      };
-    }>;
-    'language-picker-sheet': SheetDefinition<{
-      payload: {
-        currentLanguage?: string;
-        onSelect?: (language: string) => void;
       };
     }>;
     'budget-sheet': SheetDefinition<{

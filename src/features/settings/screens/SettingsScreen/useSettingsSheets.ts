@@ -1,7 +1,6 @@
 import type {ThemeMode} from '../../../../ui/context/ThemeContext';
 import {useTranslation} from 'react-i18next';
 import {SheetManager} from 'react-native-actions-sheet';
-import {i18n, applyLocaleOverride} from '../../../../i18n';
 import {useDialog} from '../../../../ui/context/DialogContext';
 import {useBudgetScopes} from '../../../../ui/hooks/useBudgetScopes';
 import {useRenameSheet} from '../../../../ui/hooks/useUserName';
@@ -10,10 +9,6 @@ import type {useSettings} from './useSettings';
 
 type Settings = ReturnType<typeof useSettings>;
 
-/**
- * Opens the sheets and dialogs the Settings rows lead to. Openers run on a
- * tap, so they are plain functions over the current values.
- */
 export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'preferences' | 'budget'>) => {
   const {t} = useTranslation();
   const {showAlert} = useDialog();
@@ -45,17 +40,11 @@ export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'prefere
     });
   };
 
-  // Protocol R4: disclose the irreducible residue in plain language, in-app,
-  // rather than only on the website.
   const openNoiseFloor = () => {
     logRejection(
       showAlert({
         type: 'info',
         message: t('settings.whatLeavesDeviceBody'),
-        // Structured rather than "\n• ..." inside the message: the message is
-        // centre-aligned, so bullets written into it wrapped to ragged widths
-        // with no left edge and no spacing. Four points, each one something the
-        // user can actually act on.
         bullets: [
           {icon: 'shopping-bag', text: t('settings.whatLeavesDeviceStore')},
           {icon: 'share-2', text: t('settings.whatLeavesDeviceExports')},
@@ -64,11 +53,6 @@ export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'prefere
         ],
       }),
     );
-  };
-
-  /** The one Pro surface 2.8 has: says what stays free and what 3.0 brings. No price, no button. */
-  const openProInfo = () => {
-    logRejection(showAlert({type: 'info', message: t('settings.zeroProBody')}));
   };
 
   const openWeekStartPicker = () => {
@@ -88,26 +72,12 @@ export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'prefere
     });
   };
 
-  const openLanguagePicker = () => {
-    void SheetManager.show('language-picker-sheet', {
-      payload: {
-        currentLanguage: i18n.language,
-        onSelect: (lang: string) => {
-          applyLocaleOverride(lang === 'en' ? null : lang);
-        },
-      },
-    });
-  };
-
   return {
     openBudgetSheet,
     openCurrencySheet,
     openNoiseFloor,
-    openProInfo,
     openWeekStartPicker,
     openThemePicker,
-    // The same rename flow as the Home header's avatar (useUserName).
     openNameSheet: useRenameSheet(),
-    openLanguagePicker,
   };
 };

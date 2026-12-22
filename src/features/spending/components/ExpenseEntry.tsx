@@ -19,8 +19,10 @@ import {logRejection} from '../../../platform/errorLog';
 import {gs} from '../../../ui/globalStyles';
 import {AmountInput} from '../../../ui/atoms/AmountInput';
 import {useExpenseForm, type EditedExpense} from '../hooks/useExpenseForm';
+import {useVoiceExpense} from '../hooks/useVoiceExpense';
 import {useDailyAllowanceHint} from '../hooks/useDailyAllowanceHint';
 import {ExpenseRefunds} from './ExpenseRefunds';
+import {VoiceInputBar} from './VoiceInputBar';
 import type {QuickAddDraft} from '../../../ui/quickAddDraft';
 
 interface ExpenseEntryProps {
@@ -42,6 +44,7 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft}) =>
     categories,
     selectedCategories,
     toggleCategorySelection,
+    applyVoiceExpense,
     addCategory,
     fromHistory,
     createdAt,
@@ -57,6 +60,7 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft}) =>
     isValid,
     save,
   } = useExpenseForm(editing, draft);
+  const voice = useVoiceExpense(applyVoiceExpense);
   const dailyBudgetInfo = useDailyAllowanceHint({
     createdAt,
     amount: expenseAmount,
@@ -73,6 +77,19 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft}) =>
             text={editing ? t('transaction.editTitle') : t('transaction.addTitle')}
           />
         </View>
+
+        {!editing ? (
+          <VoiceInputBar
+            colors={colors}
+            transcript={voice.transcript}
+            onChangeTranscript={voice.setTranscript}
+            isListening={voice.isListening}
+            onToggleListening={() => logRejection(voice.toggleListening())}
+            onApply={() => logRejection(voice.applyTranscript(voice.transcript))}
+            statusKind={voice.statusKind}
+            statusMessage={voice.statusMessage}
+          />
+        ) : null}
 
         <CustomInput
           colors={colors}

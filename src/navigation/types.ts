@@ -18,6 +18,8 @@ export type HomeStackParamList = {
   SettingsScreen: undefined;
   DiagnosticsScreen: undefined;
   AddTransactionsScreen: undefined;
+  SearchTransactionsScreen: undefined;
+  RecurringScreen: undefined;
   /** The quick-add sheet over the app (zero://quick): which entry, and a widget chip's category. */
   /** `amount` and `title`: "Add again" opens the sheet filled in (validated in linking.ts). */
   QuickAddScreen: {kind?: 'expense' | 'income'; categoryId?: string; amount?: string; title?: string} | undefined;

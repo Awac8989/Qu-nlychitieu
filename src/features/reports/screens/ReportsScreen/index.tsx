@@ -6,7 +6,9 @@ import {HeaderContainer} from '../../../../ui/molecules/HeaderContainer';
 import {MonthCalendarHeatmap} from '../../components/MonthCalendarHeatmap';
 import {CategoryDonut} from '../../components/CategoryDonut';
 import {MoneyInStrip} from '../../components/MoneyInStrip';
+import {MonthlyTrendChart} from '../../components/MonthlyTrendChart';
 import {useReports} from './useReports';
+import {useReportsTrend} from '../../hooks/useReportsTrend';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
 import {Amount} from '../../../../ui/atoms/Amount';
@@ -29,6 +31,7 @@ export const ReportsScreen = () => {
   // A failed load is not "no insights yet": the banner says so.
   const dataError = useDataError(REPORTS_DOMAINS);
   const {colors, month, totals, budget, chart, currency} = useReports();
+  const trend = useReportsTrend(month.yearMonth);
   const {t} = useTranslation();
   const {width: windowWidth, fontScale} = useWindowDimensions();
   const formatAmount = useFormatAmount();
@@ -212,7 +215,17 @@ export const ReportsScreen = () => {
         ) : null}
         {chart.rows.length === 0 ? (
           dataError ? null : (
-            <EmptyState colors={colors} type={'Insights'} style={gs.mt20} />
+            <>
+              {trend.hasAnySpend ? (
+                <MonthlyTrendChart
+                  series={trend.series}
+                  delta={trend.delta}
+                  selectedYearMonth={month.yearMonth}
+                  onSelectMonth={selectMonth}
+                />
+              ) : null}
+              <EmptyState colors={colors} type={'Insights'} style={gs.mt20} />
+            </>
           )
         ) : (
           <>
@@ -223,6 +236,12 @@ export const ReportsScreen = () => {
               daysInMonth={month.days}
               dayNames={chart.dayNames}
               weekStart={chart.weekStart}
+            />
+            <MonthlyTrendChart
+              series={trend.series}
+              delta={trend.delta}
+              selectedYearMonth={month.yearMonth}
+              onSelectMonth={selectMonth}
             />
             <View style={[gs.mt20, gs.mb20]}>
               <CategoryDonut

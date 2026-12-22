@@ -34,6 +34,7 @@ export const KEPT_KEYS: ReadonlySet<string> = new Set([
   'swipeActionsEnabled',
   'listSort',
   'widgetShowAmounts',
+  'dailyReminder',
   // a measurement of this device's keyboard, not a choice
   'quickAddKeyboardHeight',
 ]);

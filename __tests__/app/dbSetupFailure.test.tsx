@@ -46,7 +46,7 @@ jest.mock('../../src/data/database/database', () => ({
 /** Mounts the app and waits for the start-up probe to settle on the fallback. */
 const showApp = async (): Promise<string[]> => {
   await render(<App />);
-  await screen.findByText('Database failed to load');
+  await screen.findByText('Không thể mở cơ sở dữ liệu');
   return screen.container.queryAll(node => node.type === 'Text').map(node => node.children.join(''));
 };
 
@@ -76,7 +76,7 @@ describe('database setup failure on an upgraded install', () => {
 
   it('never advises reinstalling, which would delete the kept data file', async () => {
     const copy = (await showApp()).join(' ');
-    expect(copy).not.toMatch(/reinstall/i);
-    expect(copy).toMatch(/don't uninstall/i);
+    expect(copy).not.toMatch(/cài lại|reinstall/i);
+    expect(copy).toMatch(/không gỡ cài đặt/i);
   });
 });

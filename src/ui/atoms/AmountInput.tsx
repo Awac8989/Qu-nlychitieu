@@ -22,6 +22,7 @@ import {getCurrencyDecimals} from '../../platform/currencyLocale';
 import type {AmountOperator} from '../../domain/amountExpression';
 import {useAmountCalculator} from '../hooks/useAmountCalculator';
 import {AmountOperatorKeys} from './AmountOperatorKeys';
+import {VndQuickAmountRow} from './VndQuickAmountRow';
 import {calculatorPreference} from '../../platform/calculatorPreference';
 import {gs} from '../globalStyles';
 
@@ -183,6 +184,7 @@ const AmountInputComponent = forwardRef<TextInputHandle, AmountInputProps>(
           </View>
         ) : null}
         {calculator && Platform.OS !== 'ios' && focused ? <View style={gs.mt5}>{keys}</View> : null}
+        {currencyCode === 'VND' ? <VndQuickAmountRow colors={colors} value={calc.text} onPick={calc.type} /> : null}
       </View>
     );
   },

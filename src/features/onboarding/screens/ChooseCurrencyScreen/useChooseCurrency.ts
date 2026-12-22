@@ -17,13 +17,17 @@ interface CurrencySelection {
   name: string;
 }
 
+const ORDERED_CURRENCIES = [...currencies.filter(c => c.code === 'VND'), ...currencies.filter(c => c.code !== 'VND')];
+
+const DEFAULT_VND = ORDERED_CURRENCIES.find(c => c.code === 'VND') ?? null;
+
 export const useChooseCurrency = () => {
   const colors = useThemeColors();
   const {t} = useTranslation();
   const {showAlert} = useDialog();
   const [search, setSearch] = useState('');
-  const [filteredCurrencies, setFilteredCurrencies] = useState(currencies);
-  const [selectedCurrency, setSelectedCurrency] = useState<CurrencySelection | null>(null);
+  const [filteredCurrencies, setFilteredCurrencies] = useState(ORDERED_CURRENCIES);
+  const [selectedCurrency, setSelectedCurrency] = useState<CurrencySelection | null>(DEFAULT_VND);
   const userId = useAppSelector(selectUserId);
 
   // Guards a double-tap on Continue, which would otherwise create two currency
@@ -52,7 +56,7 @@ export const useChooseCurrency = () => {
 
   const handleSearch = useCallback((text: string) => {
     setSearch(text);
-    setFilteredCurrencies(filterCurrencies(currencies, text));
+    setFilteredCurrencies(filterCurrencies(ORDERED_CURRENCIES, text));
   }, []);
 
   const handleCurrencySelect = useCallback((currency: CurrencySelection) => {

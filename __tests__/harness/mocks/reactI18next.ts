@@ -28,7 +28,7 @@ const t = (key: string, options: Record<string, unknown> = {}): string => {
     : text.replace(/\{\{(\w+)\}\}/g, (whole, name: string) => (name in options ? String(options[name]) : whole));
 };
 
-export const useTranslation = () => ({t, i18n: {language: 'en'}});
+export const useTranslation = () => ({t, i18n: {language: 'vi'}});
 
 /** What src/i18n registers with i18next at import (validationSchema pulls it in). */
 export const initReactI18next = {type: '3rdParty', init: (): void => undefined};

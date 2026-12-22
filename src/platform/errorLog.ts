@@ -69,7 +69,7 @@ export const getUnreportedFatal = (entries: ErrorLogEntry[], lastPromptedAt: str
 export const formatErrorReport = (entries: ErrorLogEntry[], meta: ReportMeta): string => {
   const header = [
     `QuanLyChiTieu crash report - please send to ${SUPPORT_EMAIL}`,
-    `app: zero ${meta.appVersion}`,
+    `app: QuanLyChiTieu ${meta.appVersion}`,
     `device: ${[meta.brand, meta.model].filter(Boolean).join(' ') || 'unknown'}`,
     `os: ${meta.os} ${meta.osVersion}`,
     'contains: error messages and code locations only. No transactions, categories, names or amounts.',
@@ -100,7 +100,7 @@ export const MAILTO_BODY_MAX_CHARS = 6000;
 
 export const buildErrorMailto = (entries: ErrorLogEntry[], meta: ReportMeta, to: string = SUPPORT_EMAIL): string => {
   const device = [meta.brand, meta.model].filter(Boolean).join(' ') || 'unknown device';
-  const subject = `zero ${meta.appVersion} · ${meta.os} ${meta.osVersion} · ${device} · error report`;
+  const subject = `QuanLyChiTieu ${meta.appVersion} · ${meta.os} ${meta.osVersion} · ${device} · error report`;
   let body = formatErrorReport(entries, meta);
   if (body.length > MAILTO_BODY_MAX_CHARS) {
     body =

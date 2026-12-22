@@ -90,16 +90,16 @@ describe('with a user', () => {
       state: 'ready',
       monthKey: '2026-11',
       todayKey: '2026-11-06',
-      monthLabel: 'November',
       spentMonth: inr(4500), // 3000 + 2000 − 500; October's 999 is not this month
       spentToday: inr(1500),
       zero: inr(0),
-      budget: {progress: 1, over: true, text: `${inr(500)} over budget`},
+      budget: {progress: 1, over: true, text: `Vượt ${inr(500)}`},
     });
+    expect(s.monthLabel).toMatch(/tháng 11/i);
     expect(s.incomeLine).toContain(inr(40_000));
     expect(s.incomeLine).toContain(inr(35_500));
-    expect(s.labels).toMatchObject({today: 'Today', addExpense: 'Add expense', addIncome: 'Money in'});
-    expect(s.quick.map(c => c.name)).toEqual(['Food']);
+    expect(s.labels).toMatchObject({today: 'Hôm nay', addExpense: 'Thêm chi tiêu', addIncome: 'Tiền vào'});
+    expect(s.quick.map(c => c.name)).toEqual(['Ăn uống']);
   });
 
   it('reads the month and today in one pass, equal to reading them apart', async () => {

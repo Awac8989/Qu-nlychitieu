@@ -76,7 +76,7 @@ describe('thunk rejections are observable', () => {
     );
     await flush();
     expect(mockShowAlert).toHaveBeenCalledTimes(1);
-    expect(texts().some(t => /couldn.t be loaded|could not be loaded/i.test(t))).toBe(true);
+    expect(texts().some(t => /không thể tải một phần dữ liệu/i.test(t))).toBe(true);
 
     jest.spyOn(expenseService, 'getAllExpensesByMonth').mockRejectedValueOnce(new Error('disk I/O error'));
     await act(() => store.dispatch(fetchExpensesByMonth('2026-09')));

@@ -53,7 +53,7 @@ it('saves expenses and money in once, falls back from a deleted category, drops 
   const expenses = await rows('expenses');
   expect(expenses.map(e => [e.id, e.title, Number(e.amount), e.category_id]).sort()).toEqual([
     ['q1', 'Chai', 120, food],
-    ['q2', 'Food', 80, food], // deleted category → the first active one, titled with its name
+    ['q2', 'Ăn uống', 80, food], // deleted category → the first active one, titled with its Vietnamese display name
   ]);
   const incomes = await rows('incomes');
   expect(incomes.map(i => [i.id, Number(i.amount), i.date, i.note])).toEqual([['q3', 5000, '2026-11-06', 'Gift']]);

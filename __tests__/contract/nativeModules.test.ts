@@ -24,6 +24,14 @@ const SPECS: Record<string, {android: string | null; ios: string | null}> = {
     android: 'android/app/src/main/java/com/awac8989/quanlychitieu/bridge/QuickAddWindowModule.kt',
     ios: null,
   },
+  NativeVoiceInput: {
+    android: 'android/app/src/main/java/com/awac8989/quanlychitieu/bridge/VoiceInputModule.kt',
+    ios: null,
+  },
+  NativeDailyReminder: {
+    android: 'android/app/src/main/java/com/awac8989/quanlychitieu/bridge/DailyReminderModule.kt',
+    ios: null,
+  },
   NativePendingEntries: {
     android: null,
     ios: 'ios/zero/Widget/ZeroPendingEntries.mm',

@@ -11,7 +11,7 @@ import App from '../../App';
 it('a fresh install opens on Welcome, ready to start', async () => {
   await render(<App />);
   // Nothing to migrate on a new install: no "Updating" screen (schemaUpgrade.test.tsx has the other side).
-  expect(screen.queryByText('Updating your data…')).toBeNull();
-  expect(await screen.findByText('Get Started')).toBeOnTheScreen();
-  expect(screen.getByText('Count every penny.')).toBeOnTheScreen();
+  expect(screen.queryByText('Đang cập nhật dữ liệu…')).toBeNull();
+  expect(await screen.findByText('Bắt đầu')).toBeOnTheScreen();
+  expect(screen.getByText('Ghi chép từng đồng.')).toBeOnTheScreen();
 });

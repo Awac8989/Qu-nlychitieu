@@ -1,10 +1,16 @@
 import React, {useCallback, useMemo} from 'react';
 import {AddFab} from '../../../../ui/atoms/AddFab';
-import {TouchableOpacity, View, type AccessibilityActionEvent} from 'react-native';
+import {FabCorner} from '../../../../ui/atoms/FabCorner';
+import {Icon} from '../../../../ui/atoms/Icons';
+import {Pressable, StyleSheet, TouchableOpacity, View, type AccessibilityActionEvent} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {MonthNavigator} from '../../../../ui/atoms/MonthNavigator';
 import {navigate} from '../../../../platform/navigationUtils';
 import {TransactionList} from '../../components/TransactionList';
+import {DueRecurringBanner} from '../../components/DueRecurringBanner';
+import {useDueRecurring} from '../../hooks/useDueRecurring';
+import {DueDebtRemindersBanner} from '../../../../ui/molecules/DueDebtRemindersBanner';
+import {useDueDebtReminders} from '../../../../ui/hooks/useDueDebtReminders';
 import {HeaderContainer} from '../../../../ui/molecules/HeaderContainer';
 import {useHome} from './useHome';
 import {useSwipeTutorial} from '../../../../ui/hooks/useSwipeTutorial';
@@ -18,7 +24,7 @@ import {SheetManager} from 'react-native-actions-sheet';
 import {DailyBudgetRow} from '../../../../ui/atoms/DailyBudgetRow';
 import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
 import {useDataError} from '../../../../ui/hooks/useDataError';
-import {gs} from '../../../../ui/globalStyles';
+import {gs, hitSlop} from '../../../../ui/globalStyles';
 import {keptOf} from '../../../../domain/periodMath';
 import {formatPercent} from '../../../../platform/numberFormat';
 import {markTimeToInteractive} from '../../../../platform/startupMarker';
@@ -30,6 +36,11 @@ export const HomeScreen = () => {
   const {colors, userName, refresh, month, totals, budget, list} = useHome();
   const {t} = useTranslation();
   const formatAmount = useFormatAmount();
+  const {dueRules, confirmRule, skipRule} = useDueRecurring();
+  const {reminders: dueDebtReminders, settleReminder, snoozeReminder, dismissReminder} = useDueDebtReminders();
+  const openVoiceQuick = useCallback(() => {
+    void SheetManager.show('voice-quick-sheet');
+  }, []);
   const {shouldShowTutorial, tutorialRef, dismissTutorial} = useSwipeTutorial({
     screen: 'home',
     itemCount: list.transactions.length,
@@ -172,9 +183,36 @@ export const HomeScreen = () => {
             </View>
           </View>
         ) : null}
+
+        <DueRecurringBanner dueRules={dueRules} onConfirm={confirmRule} onSkip={skipRule} />
+        <DueDebtRemindersBanner
+          reminders={dueDebtReminders}
+          onSettle={settleReminder}
+          onSnooze={snoozeReminder}
+          onDismiss={dismissReminder}
+          containerStyle={gs.mt6}
+        />
       </View>
     ),
-    [month, totals, budget, colors, openMonthPicker, formatAmount, t, cardLabel, cardActions, onCardAction],
+    [
+      month,
+      totals,
+      budget,
+      colors,
+      openMonthPicker,
+      formatAmount,
+      t,
+      cardLabel,
+      cardActions,
+      onCardAction,
+      dueRules,
+      confirmRule,
+      skipRule,
+      dueDebtReminders,
+      settleReminder,
+      snoozeReminder,
+      dismissReminder,
+    ],
   );
 
   // A failed load is not "no transactions yet": the banner above says so.
@@ -193,7 +231,18 @@ export const HomeScreen = () => {
     <>
       <PrimaryView colors={colors} useBottomPadding={false} useSidePadding={false}>
         <View style={[gs.px16, gs.mb15]}>
-          <HeaderContainer headerText={t('home.greeting', {name: userName})} />
+          <HeaderContainer
+            headerText={t('home.greeting', {name: userName})}
+            rightExtraAction={
+              <TouchableOpacity
+                onPress={() => navigate('SearchTransactionsScreen')}
+                hitSlop={hitSlop}
+                accessibilityRole="button"
+                accessibilityLabel={t('search.openSearch')}>
+                <Icon name="search" size={22} color={colors.secondaryText} />
+              </TouchableOpacity>
+            }
+          />
         </View>
         {shouldShowTutorial && <SwipeTutorialTooltip onDismiss={dismissTutorial} />}
         <TransactionList
@@ -212,6 +261,20 @@ export const HomeScreen = () => {
           sortable
         />
       </PrimaryView>
+      <FabCorner>
+        <Pressable
+          onPress={openVoiceQuick}
+          hitSlop={hitSlop}
+          accessibilityRole="button"
+          accessibilityLabel={t('voice.quickOpen')}
+          style={({pressed}) => [
+            gs.center,
+            styles.voiceFab,
+            {backgroundColor: colors.accentGreen, opacity: pressed ? 0.7 : 1},
+          ]}>
+          <Icon name="mic" size={22} color={colors.buttonText} />
+        </Pressable>
+      </FabCorner>
       <AddFab
         kind="expense"
         onPress={() => navigate('AddTransactionsScreen')}
@@ -221,3 +284,7 @@ export const HomeScreen = () => {
     </>
   );
 };
+
+const styles = StyleSheet.create({
+  voiceFab: {width: 52, height: 52, borderRadius: 14, marginBottom: 62},
+});

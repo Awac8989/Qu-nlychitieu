@@ -1,4 +1,6 @@
 import {useCallback} from 'react';
+import {Alert} from 'react-native';
+import {useTranslation} from 'react-i18next';
 import {useAppDispatch, useAppSelector} from '../../../store/hooks';
 import {
   selectCurrencyCode,
@@ -16,6 +18,8 @@ import {weekStartPreference, type WeekStartDay} from '../../../platform/weekStar
 import {widgetAmountsPreference} from '../../../platform/widgetPreferences';
 import {swipeActionsPreference} from '../../../platform/swipeActions';
 import {calculatorPreference} from '../../../platform/calculatorPreference';
+import {reminderPreference} from '../../../platform/reminderPreference';
+import {cancelDailyReminder, requestReminderPermission, scheduleDailyReminder} from '../../../ui/reminderBridge';
 
 /**
  * Settings' Personalisation and Preferences sections: each setting's value
@@ -24,9 +28,11 @@ import {calculatorPreference} from '../../../platform/calculatorPreference';
  * copy of the same try/report block per toggle (audit 2026-11-08 §5).
  */
 export const useSettingsPreferences = () => {
+  const {t} = useTranslation();
   const dispatch = useAppDispatch();
   const reportSaveFailure = useReportFailure('settings.saveFailed');
   const {themeMode, setThemeMode} = useTheme();
+  const reminderConfig = usePreference(reminderPreference);
   const currencyId = useAppSelector(selectCurrencyId);
   const currencyCode = useAppSelector(selectCurrencyCode);
   const currencyName = useAppSelector(selectCurrencyName);
@@ -76,6 +82,45 @@ export const useSettingsPreferences = () => {
     [currencyId, dispatch, reportSaveFailure],
   );
 
+  const toggleDailyReminder = useCallback(async () => {
+    try {
+      if (reminderConfig.enabled) {
+        cancelDailyReminder();
+        reminderPreference.set({...reminderConfig, enabled: false});
+        return;
+      }
+      const permitted = await requestReminderPermission();
+      if (!permitted) {
+        Alert.alert(t('reminder.title'), t('reminder.permissionDenied'));
+        return;
+      }
+      await scheduleDailyReminder(
+        reminderConfig.hour,
+        reminderConfig.minute,
+        t('reminder.notificationTitle'),
+        t('reminder.notificationBody'),
+      );
+      reminderPreference.set({...reminderConfig, enabled: true});
+    } catch (error) {
+      await reportSaveFailure(error);
+    }
+  }, [reminderConfig, reportSaveFailure, t]);
+
+  const setDailyReminderTime = useCallback(
+    async (hour: number, minute: number) => {
+      try {
+        const next = {...reminderConfig, hour, minute};
+        if (next.enabled) {
+          await scheduleDailyReminder(hour, minute, t('reminder.notificationTitle'), t('reminder.notificationBody'));
+        }
+        reminderPreference.set(next);
+      } catch (error) {
+        await reportSaveFailure(error);
+      }
+    },
+    [reminderConfig, reportSaveFailure, t],
+  );
+
   return {
     theme: {mode: themeMode, select: selectTheme},
     currency: {code: currencyCode, name: currencyName, symbol: currencySymbol, update: updateCurrency},
@@ -95,6 +140,11 @@ export const useSettingsPreferences = () => {
     widgetAmounts: {
       shown: usePreference(widgetAmountsPreference),
       set: (shown: boolean) => save(widgetAmountsPreference, shown),
+    },
+    dailyReminder: {
+      config: reminderConfig,
+      toggle: toggleDailyReminder,
+      setTime: setDailyReminderTime,
     },
   };
 };

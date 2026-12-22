@@ -170,6 +170,23 @@ export interface DebtData {
   type: DebtType;
 }
 
+export type DebtReminderDirection = 'pay' | 'collect';
+
+export type DebtReminderStatus = 'pending' | 'done' | 'dismissed';
+
+export interface DebtReminderData {
+  id: string;
+  userId: string;
+  debtorId: string;
+  debtId: string | null;
+  direction: DebtReminderDirection;
+  amount: number;
+  note: string;
+  dueDate: IsoDay;
+  dueAt: number;
+  status: DebtReminderStatus;
+}
+
 export interface CurrencyData {
   id: string;
   code: string;

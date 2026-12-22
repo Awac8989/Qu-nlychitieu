@@ -4,7 +4,7 @@ import {selectUserId} from '../../../store/slices/userIdSlice';
 import {selectDebtorData} from '../../../store/slices/debtorDataSlice';
 import {createDebtor, updateDebtorById} from '../../../data/services/debtorService';
 import type {DebtorData} from '../../../domain/types';
-import {nameSchema} from '../../../i18n/validationSchema';
+import {debtorNameSchema} from '../../../i18n/validationSchema';
 import {goBack} from '../../../platform/navigationUtils';
 import {useReportSaveFailure} from '../../../ui/hooks/useReportFailure';
 import debtCategories from '../../../../assets/jsons/defaultDebtAccounts.json';
@@ -40,7 +40,7 @@ export const useDebtorForm = (editing?: EditedDebtor) => {
   );
   const trimmedTitle = debtorTitle.trim();
   const isDuplicate = trimmedTitle.length > 0 && otherTitlesLower.has(trimmedTitle.toLowerCase());
-  const isValid = nameSchema.isValid(debtorTitle) && !isDuplicate;
+  const isValid = debtorNameSchema.isValid(trimmedTitle) && !isDuplicate;
 
   const reportSaveFailure = useReportSaveFailure('debtor.saveFailed');
 

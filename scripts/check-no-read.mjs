@@ -41,6 +41,12 @@ const ALLOWED_ANDROID = {
   // on the document picker and MediaStore need no permission at all.
   'android.permission.READ_EXTERNAL_STORAGE': {maxSdk: 32},
   'android.permission.WRITE_EXTERNAL_STORAGE': {maxSdk: 32},
+  // On-device offline voice expense entry: requested at runtime only when the
+  // user taps the microphone button; the release APK still holds no INTERNET.
+  'android.permission.RECORD_AUDIO': {},
+  // Local offline daily spending reminder on Android 13+: posts our own
+  // scheduled notification only when the user enables reminders in Settings.
+  'android.permission.POST_NOTIFICATIONS': {},
 };
 
 /** AndroidX declares this for the app's own non-exported receivers; it guards zero's own broadcasts. */

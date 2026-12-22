@@ -2,8 +2,8 @@ import {getLocales} from 'react-native-localize';
 import {createMmkvPreference, optionalString} from './mmkvPreference';
 import {appendErrorLog} from './errorLog';
 
-// getFormatLocale runs on every formatAmount (twice per list row), so the
-// override is cached (S5, v2.7.1); setLocaleOverride is the only writer.
+const DEFAULT_LOCALE_TAG = 'vi-VN';
+
 const localeOverride = createMmkvPreference('user_locale_override', optionalString, null);
 
 interface DeviceLocaleInfo {
@@ -16,8 +16,7 @@ interface DeviceLocaleInfo {
 let cachedLocaleInfo: DeviceLocaleInfo | null = null;
 
 /**
- * Returns the device's primary locale info from OS settings.
- * Cached per session — call invalidateLocaleCache() on AppState "active" if needed.
+ * Returns the device's primary locale info from OS settings, defaulting to vi-VN.
  */
 export const getDeviceLocaleInfo = (): DeviceLocaleInfo => {
   if (cachedLocaleInfo) return cachedLocaleInfo;
@@ -28,49 +27,41 @@ export const getDeviceLocaleInfo = (): DeviceLocaleInfo => {
       cachedLocaleInfo = {
         languageTag: primary.languageTag,
         languageCode: primary.languageCode,
-        countryCode: primary.countryCode ?? '',
+        countryCode: primary.countryCode ?? 'VN',
         isRTL: primary.isRTL,
       };
       return cachedLocaleInfo;
     }
   } catch (error) {
-    // The native module failed: every number and date falls back to en-US,
-    // which is visible but would be unexplained without this line (audit §3.13).
     appendErrorLog(error, false);
   }
 
   cachedLocaleInfo = {
-    languageTag: 'en-US',
-    languageCode: 'en',
-    countryCode: 'US',
+    languageTag: DEFAULT_LOCALE_TAG,
+    languageCode: 'vi',
+    countryCode: 'VN',
     isRTL: false,
   };
   return cachedLocaleInfo;
 };
 
-/** Drops the cached device locale and the cached override; the next read goes to the OS and MMKV. @internal test */
+/** Drops cached locale state (tests). @internal test */
 export const invalidateLocaleCache = (): void => {
   cachedLocaleInfo = null;
   localeOverride.invalidate();
 };
 
 /**
- * Returns the locale to use for number/currency formatting.
- * Priority: user override (Settings) > device OS locale
- *
- * BCP-47 language tag (e.g., "en-US", "ru-RU", "hu-HU", "hi-IN")
+ * Formats numbers, currency and dates with the device's locale (falling back to
+ * `vi-VN`), or an explicit override.
  */
 export const getFormatLocale = (): string => {
   return localeOverride.get() ?? getDeviceLocaleInfo().languageTag;
 };
 
-/**
- * Persists a locale override (null = follow the device) and returns the
- * language code to switch to. Applying it is src/i18n's job
- * (`applyLocaleOverride`), so this file stays free of i18next and dateUtils.
- */
+/** Persists a format locale override (used by formatting tests). @internal test */
 export const setLocaleOverride = (locale: string | null): string => {
   localeOverride.set(locale);
   cachedLocaleInfo = null;
-  return (locale && locale.split('-')[0]) || getDeviceLocaleInfo().languageCode;
+  return (locale && locale.split('-')[0]) || 'vi';
 };
