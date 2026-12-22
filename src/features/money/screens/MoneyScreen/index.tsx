@@ -21,6 +21,7 @@ import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
 import {useDataError} from '../../../../ui/hooks/useDataError';
 import {DueDebtRemindersBanner} from '../../../../ui/molecules/DueDebtRemindersBanner';
 import {useDueDebtReminders} from '../../../../ui/hooks/useDueDebtReminders';
+import {useWallets} from '../../../../ui/hooks/useWallets';
 import {gs} from '../../../../ui/globalStyles';
 
 /** Thunk domains the Money tab loads from. */
@@ -61,6 +62,7 @@ export const MoneyScreen = () => {
   const {yearMonth} = month;
   const [part, setPart] = useState<MoneyPart>('received');
   const {reminders: dueDebtReminders, settleReminder, snoozeReminder, dismissReminder} = useDueDebtReminders();
+  const {resolveName: resolveWalletName} = useWallets();
 
   const handleCopy = useCallback(() => {
     logRejection(
@@ -226,6 +228,7 @@ export const MoneyScreen = () => {
             copyFromMonth={canCopyLastMonth ? formatDisplayDate(`${previousYearMonth}-01`, 'monthYear') : null}
             onCopyLastMonth={handleCopy}
             onOpen={incomeId => navigate('UpdateIncomeScreen', {incomeId})}
+            resolveWalletName={resolveWalletName}
           />
         </ScrollView>
       ) : (

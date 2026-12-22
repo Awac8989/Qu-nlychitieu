@@ -9,6 +9,7 @@ import {Debtor} from '../database/models/Debtor';
 import {Debt} from '../database/models/Debt';
 import {Budget} from '../database/models/Budget';
 import {Account} from '../database/models/Account';
+import {AccountTransfer} from '../database/models/AccountTransfer';
 import {Refund} from '../database/models/Refund';
 import {Income} from '../database/models/Income';
 import {MODEL_CLASSES} from '../database/models/modelClasses';
@@ -227,7 +228,20 @@ export const importAllData = async (
         debt.userId = userId;
         debt.date = planned.date;
         debt.type = planned.type;
+        debt.accountId = planned.accountName ? idFor(accountIdByName, planned.accountName, 'account') : null;
         keepTimestamps(debt, planned);
+      }),
+    );
+
+    const newTransfers = plan.transfers.map(planned =>
+      database.get<AccountTransfer>('account_transfers').prepareCreate(transfer => {
+        transfer.userId = userId;
+        transfer.fromAccountId = idFor(accountIdByName, planned.fromAccountName, 'account');
+        transfer.toAccountId = idFor(accountIdByName, planned.toAccountName, 'account');
+        transfer.amount = planned.amount;
+        transfer.date = planned.date;
+        transfer.note = planned.note;
+        keepTimestamps(transfer, planned);
       }),
     );
 
@@ -266,6 +280,7 @@ export const importAllData = async (
       ...newRefunds,
       ...newIncomes,
       ...newDebts,
+      ...newTransfers,
       ...newBudgets,
     ]);
   });

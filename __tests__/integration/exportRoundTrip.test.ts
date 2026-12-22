@@ -77,9 +77,9 @@ describe('export round trip', () => {
     const first = await exportViaScreen();
     jest.restoreAllMocks();
 
-    // v5: the two new flow tables are read raw too; none of the four is hydrated.
-    expect(rawTables.sort()).toEqual(['debts', 'expenses', 'incomes', 'refunds']);
-    for (const table of ['expenses', 'debts', 'refunds', 'incomes']) {
+    // v5/v6: the flow & transfer tables are read raw too; none of them is hydrated.
+    expect(rawTables.sort()).toEqual(['account_transfers', 'debts', 'expenses', 'incomes', 'refunds']);
+    for (const table of ['expenses', 'debts', 'refunds', 'incomes', 'account_transfers']) {
       expect(hydratedTables).not.toContain(table);
     }
 

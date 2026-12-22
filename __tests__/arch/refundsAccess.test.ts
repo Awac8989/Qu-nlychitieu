@@ -17,6 +17,9 @@ const ALLOWED = new Set([
   'src/data/database/models/Expense.ts', // has_many association
   'src/data/services/refundService.ts', // writes it
   'src/data/services/periodSummaryService.ts', // the one netting read
+  'src/data/services/accountService.ts', // wallet balance reconciliation includes refunds
+  'src/data/services/balanceService.ts', // live per-wallet balance includes refunds
+  'src/data/services/expenseService.ts', // syncs child refund accountId on expense wallet move
   'src/data/services/getService.ts', // export
   'src/data/services/importService.ts', // restore
   'src/data/services/deleteService.ts', // counts

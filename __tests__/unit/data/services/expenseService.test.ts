@@ -52,6 +52,7 @@ it('month, day and category reads return plain rows with exactly the ExpenseWith
     categoryId,
     userId: 'u1',
     date: '2026-10-05T12:00:00',
+    accountId: 'acct_u1',
     category: {id: categoryId, name: 'Food', icon: 'pizza', color: '#654321'},
   };
   for (const rows of [

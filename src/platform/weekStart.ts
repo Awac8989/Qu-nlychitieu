@@ -1,6 +1,7 @@
+import type {WeekStartDay} from '../domain/types';
 import {createMmkvPreference, oneOf} from './mmkvPreference';
 
-export type WeekStartDay = 'sunday' | 'monday';
+export type {WeekStartDay};
 
 /**
  * User preference for which day the Reports calendar week begins on.

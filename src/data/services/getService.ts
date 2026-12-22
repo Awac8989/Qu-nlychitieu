@@ -39,6 +39,16 @@ interface RawDebtRow {
   debtor_id: string;
   date: string;
   type: string;
+  account_id?: string | null;
+  created_at: number;
+  updated_at: number;
+}
+interface RawTransferRow {
+  from_account_id: string;
+  to_account_id: string;
+  amount: number;
+  date: string;
+  note: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -82,7 +92,8 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
     const debtRows: Promise<RawDebtRow[]> = database.get('debts').query().unsafeFetchRaw();
     const refundRows: Promise<RawRefundRow[]> = database.get('refunds').query().unsafeFetchRaw();
     const incomeRows: Promise<RawIncomeRow[]> = database.get('incomes').query().unsafeFetchRaw();
-    const [users, categories, expenses, currencies, debtors, debts, budgets, accounts, refunds, incomes] =
+    const transferRows: Promise<RawTransferRow[]> = database.get('account_transfers').query().unsafeFetchRaw();
+    const [users, categories, expenses, currencies, debtors, debts, budgets, accounts, refunds, incomes, transfers] =
       await Promise.all([
         database.get<User>('users').query().fetch(),
         database.get<Category>('categories').query().fetch(),
@@ -94,6 +105,7 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
         database.get<Account>('accounts').query().fetch(),
         refundRows,
         incomeRows,
+        transferRows,
       ]);
 
     // Raw rows skip the model layer's column mapping, so a renamed column
@@ -107,6 +119,11 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
     assertColumns(debts[0], ['amount', 'description', 'debtor_id', 'date', 'type', 'created_at'], 'debts');
     assertColumns(refunds[0], ['expense_id', 'amount', 'date', 'note', 'created_at'], 'refunds');
     assertColumns(incomes[0], ['category_id', 'account_id', 'amount', 'date', 'note', 'created_at'], 'incomes');
+    assertColumns(
+      transfers[0],
+      ['from_account_id', 'to_account_id', 'amount', 'date', 'note', 'created_at'],
+      'account_transfers',
+    );
 
     // Accounts are referenced by name; entries on the default account omit it.
     const accountNameById = new Map(accounts.map(a => [a.id, a.name]));
@@ -188,6 +205,7 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
         debtor: {title: debtorMap.get(d.debtor_id) ?? UNKNOWN_NAME},
         date: d.date,
         type: normalizeDebtType(d.type),
+        account: d.account_id ? accountRef(d.account_id) : undefined,
         createdAt: d.created_at,
         updatedAt: d.updated_at,
       })),
@@ -225,6 +243,24 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
         createdAt: i.created_at,
         updatedAt: i.updated_at,
       })),
+      transfers: transfers.flatMap(t => {
+        const fromAccount = accountNameById.get(t.from_account_id);
+        const toAccount = accountNameById.get(t.to_account_id);
+        if (!fromAccount || !toAccount || fromAccount === toAccount) {
+          return [];
+        }
+        return [
+          {
+            fromAccount,
+            toAccount,
+            amount: t.amount,
+            date: t.date,
+            note: t.note ?? '',
+            createdAt: t.created_at,
+            updatedAt: t.updated_at,
+          },
+        ];
+      }),
     };
   } catch (error) {
     // Callers show the export-failed dialog; keep the cause in Diagnostics.

@@ -7,6 +7,7 @@ import {PrimaryButton} from '../../../../ui/atoms/PrimaryButton';
 import {Amount} from '../../../../ui/atoms/Amount';
 import {AppHeader} from '../../../../ui/atoms/AppHeader';
 import {Icon} from '../../../../ui/atoms/Icons';
+import {WalletSelector} from '../../../../ui/molecules/WalletSelector';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {useFormatAmount} from '../../../../ui/hooks/useFormatAmount';
 import {goBack} from '../../../../platform/navigationUtils';
@@ -216,10 +217,22 @@ export const RecurringScreen = () => {
               })}
             </ScrollView>
 
+            {rec.wallets.length > 0 ? (
+              <View style={gs.mb12}>
+                <WalletSelector
+                  wallets={rec.wallets}
+                  selectedId={rec.accountId}
+                  onSelect={rec.setAccountId}
+                  label={t('wallet.sourceLabel')}
+                  compact
+                />
+              </View>
+            ) : null}
+
             <PrimaryButton
               onPress={() => logRejection(rec.addRule())}
               colors={colors}
-              buttonTitle={t('common.add')}
+              buttonTitle={rec.editingRuleId ? t('common.update') : t('common.add')}
               disabled={!rec.canSubmit}
             />
           </View>
@@ -260,9 +273,9 @@ export const RecurringScreen = () => {
               </View>
 
               <PrimaryText size={12} color={colors.secondaryText} style={gs.mb5}>
-                {rule.frequency === 'monthly'
+                {(rule.frequency === 'monthly'
                   ? t('recurring.dayOfMonth', {day: rule.dayOfPeriod})
-                  : t('recurring.dayOfWeek', {day: rule.dayOfPeriod})}
+                  : t('recurring.dayOfWeek', {day: rule.dayOfPeriod})) + ` · ${rec.resolveWalletName(rule.accountId)}`}
               </PrimaryText>
 
               <View style={gs.rowBetweenCenter}>
@@ -270,6 +283,13 @@ export const RecurringScreen = () => {
                   {t('recurring.nextDue', {date: formatDisplayDate(rule.nextDueDate, 'date')})}
                 </PrimaryText>
                 <View style={[gs.rowCenter, gs.gap10]}>
+                  <TouchableOpacity
+                    onPress={() => rec.startEdit(rule)}
+                    hitSlop={hitSlop}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common.edit')}>
+                    <Icon name="pencil" size={16} color={colors.secondaryText} />
+                  </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => rec.toggleRule(rule)}
                     accessibilityRole="switch"

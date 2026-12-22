@@ -21,6 +21,7 @@ const SLICES = [
   'budget',
   'dataError',
   'income',
+  'balance',
 ];
 
 describe('redux store', () => {

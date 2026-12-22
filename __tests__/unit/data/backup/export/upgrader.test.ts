@@ -14,6 +14,7 @@ const makeMinimalData = (overrides: Partial<ExportData> = {}): ExportData => ({
   budgets: [],
   accounts: [],
   incomes: [],
+  transfers: [],
   ...overrides,
 });
 
@@ -25,7 +26,7 @@ const withoutBudgets = ({
   debtors,
   debts,
   currencies,
-}: ExportData): Omit<ExportData, 'budgets' | 'accounts' | 'incomes'> => ({
+}: ExportData): Omit<ExportData, 'budgets' | 'accounts' | 'incomes' | 'transfers'> => ({
   users,
   categories,
   expenses,

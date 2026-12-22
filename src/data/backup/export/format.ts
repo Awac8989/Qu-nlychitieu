@@ -20,6 +20,9 @@ import type {ExportData} from './validate';
  *                 without its expense and expense ids are minted afresh on
  *                 import. All additions are optional or defaulted, so every
  *                 v0–v4 file still validates.
+ *   v6          — DB schema v8: `transfers` (wallet-to-wallet moves) and
+ *                 optional `account` on `debts`. All additions are optional or
+ *                 defaulted, so every v0–v5 file still validates.
  *
  * RULES:
  *   - Bump when the ExportData shape or data semantics change.
@@ -31,7 +34,7 @@ import type {ExportData} from './validate';
  *   Example: zero_v3_20260321163018.json
  *   The version in the filename matches the version inside the JSON.
  */
-export const CURRENT_EXPORT_VERSION = 5;
+export const CURRENT_EXPORT_VERSION = 6;
 
 /**
  * A file written by a NEWER app may carry fields this version does not know

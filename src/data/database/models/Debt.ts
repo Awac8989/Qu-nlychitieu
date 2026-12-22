@@ -19,6 +19,7 @@ export class Debt extends Model {
   @text('type') type!: string;
   @readonly @date('created_at') createdAt!: Date;
   @date('updated_at') updatedAt!: Date;
+  @text('account_id') accountId?: string | null;
 
   @immutableRelation('debtors', 'debtor_id') debtor!: Relation<Debtor>;
   @immutableRelation('users', 'user_id') user!: Relation<User>;

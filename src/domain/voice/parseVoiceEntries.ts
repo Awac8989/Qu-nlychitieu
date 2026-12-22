@@ -1,13 +1,16 @@
 import {amountToFieldText} from '../amountExpression';
 import {formatDebtorName} from '../debtorMatch';
-import type {IsoDay} from '../types';
+import type {AccountType, IsoDay} from '../types';
 import {stripVietnameseDiacritics} from './normalizeText';
 import {extractVoiceAmount} from './parseVoiceAmount';
 import {extractVoiceDate} from './parseVoiceDate';
 import {parseVoiceExpense} from './parseVoiceExpense';
 import {extractVoiceReminderDate} from './parseVoiceReminderDate';
 
-export type VoiceEntryKind = 'expense' | 'income' | 'debt_lend' | 'debt_borrow' | 'debt_collect' | 'debt_repay';
+export type VoiceEntryKind =
+  'expense' | 'income' | 'debt_lend' | 'debt_borrow' | 'debt_collect' | 'debt_repay' | 'balance_set' | 'transfer';
+
+export type TransferDirection = 'bank_to_cash' | 'cash_to_bank';
 
 export interface ParsedVoiceEntry {
   kind: VoiceEntryKind;
@@ -22,6 +25,8 @@ export interface ParsedVoiceEntry {
   reminderAtMillis?: number;
   reminderDirection?: 'pay' | 'collect';
   hasReminderCue?: boolean;
+  walletHint?: AccountType;
+  transferDirection?: TransferDirection;
 }
 
 interface ParseVoiceEntriesOptions {
@@ -647,11 +652,6 @@ const INCOME_KEYWORDS_ACCENTED: readonly string[] = [
   'lợi nhuận',
   'thu về',
   'tiền vào',
-  'tiền đang có',
-  'đang có',
-  'hiện có',
-  'số dư',
-  'số dư hiện có',
   'cổ tức',
   'hoàn tiền',
   'được hoàn',
@@ -707,6 +707,165 @@ const matchesIncomeKeyword = (text: string, hasDiacritics: boolean): boolean => 
 
   const list = hasDiacritics ? INCOME_KEYWORDS_ACCENTED : INCOME_KEYWORDS_UNACCENTED;
   return list.some(kw => hasPhrase(haystack, kw));
+};
+
+// ---------------------------------------------------------------------------
+// Wallet hint detection & cue stripping
+// ---------------------------------------------------------------------------
+const BANK_WALLET_CUES_ACCENTED: readonly string[] = [
+  'tài khoản',
+  'chuyển khoản',
+  'ngân hàng',
+  'quét qr',
+  'quẹt thẻ',
+  'zalopay',
+  'momo',
+  'bank',
+  'ck',
+  'qr',
+];
+
+const BANK_WALLET_CUES_UNACCENTED: readonly string[] = BANK_WALLET_CUES_ACCENTED.map(stripVietnameseDiacritics);
+
+const CASH_WALLET_CUES_ACCENTED: readonly string[] = ['bằng tiền mặt', 'tiền mặt', 'trong ví'];
+const CASH_WALLET_CUES_UNACCENTED: readonly string[] = CASH_WALLET_CUES_ACCENTED.map(stripVietnameseDiacritics);
+
+const WALLET_STRIP_ACCENTED_RE = new RegExp(
+  `(?:^|[\\s,;:])(?:(?:bằng|qua|từ|vào|ở)\\s+)?(?:${[...CASH_WALLET_CUES_ACCENTED, ...BANK_WALLET_CUES_ACCENTED]
+    .map(escapeRegExp)
+    .join('|')})(?=$|[\\s,;.!?])`,
+  'gi',
+);
+
+const WALLET_STRIP_UNACCENTED_RE = new RegExp(
+  `(?:^|[\\s,;:])(?:(?:bang|qua|tu|vao|o)\\s+)?(?:${[...CASH_WALLET_CUES_UNACCENTED, ...BANK_WALLET_CUES_UNACCENTED]
+    .map(escapeRegExp)
+    .join('|')})(?=$|[\\s,;.!?])`,
+  'gi',
+);
+
+const LONE_VERB_KEEP_TITLE = new Set(['nhan', 'nhận', 'cho', 'tra', 'trả', 'thu', 'dong', 'đóng', 'gui', 'gửi']);
+
+const detectWalletHint = (text: string, hasDiacritics: boolean): AccountType | undefined => {
+  const haystack = hasDiacritics ? text.toLowerCase() : stripVietnameseDiacritics(text);
+  const cashCues = hasDiacritics ? CASH_WALLET_CUES_ACCENTED : CASH_WALLET_CUES_UNACCENTED;
+  const bankCues = hasDiacritics ? BANK_WALLET_CUES_ACCENTED : BANK_WALLET_CUES_UNACCENTED;
+  if (cashCues.some(cue => hasPhrase(haystack, cue))) {
+    return 'cash';
+  }
+  if (bankCues.some(cue => hasPhrase(haystack, cue))) {
+    return 'bank';
+  }
+  return undefined;
+};
+
+const stripWalletCues = (text: string, hasDiacritics: boolean): string => {
+  const re = hasDiacritics ? WALLET_STRIP_ACCENTED_RE : WALLET_STRIP_UNACCENTED_RE;
+  return text.replace(re, ' ').replace(EDGE_PUNCT_RE, '').replace(/\s+/g, ' ').trim();
+};
+
+// ---------------------------------------------------------------------------
+// Transfer intent detection (bank_to_cash & cash_to_bank)
+// ---------------------------------------------------------------------------
+const TRANSFER_BANK_TO_CASH_ACCENTED: readonly string[] = [
+  'rút tiền mặt',
+  'rút tiền atm',
+  'rút atm',
+  'rút từ tài khoản',
+  'chuyển sang tiền mặt',
+  'rút tiền ngân hàng',
+];
+const TRANSFER_BANK_TO_CASH_UNACCENTED: readonly string[] =
+  TRANSFER_BANK_TO_CASH_ACCENTED.map(stripVietnameseDiacritics);
+
+const TRANSFER_CASH_TO_BANK_ACCENTED: readonly string[] = [
+  'nạp tiền mặt vào tài khoản',
+  'nạp tiền vào ngân hàng',
+  'nạp vào tài khoản',
+  'nạp tài khoản',
+  'gửi vào tài khoản',
+  'gửi ngân hàng',
+  'chuyển sang tài khoản',
+];
+const TRANSFER_CASH_TO_BANK_UNACCENTED: readonly string[] =
+  TRANSFER_CASH_TO_BANK_ACCENTED.map(stripVietnameseDiacritics);
+
+const TRANSFER_PURPOSE_EXPENSE_VERBS = new Set(['mua', 'an', 'uong', 'dong', 'tra', 'di', 'sua', 'thue', 'cho']);
+
+const matchTransferDirection = (
+  text: string,
+  hasDiacritics: boolean,
+  hasAmount: boolean,
+): TransferDirection | undefined => {
+  const haystack = hasDiacritics ? text.toLowerCase() : stripVietnameseDiacritics(text);
+  const cashToBank = hasDiacritics ? TRANSFER_CASH_TO_BANK_ACCENTED : TRANSFER_CASH_TO_BANK_UNACCENTED;
+  if (cashToBank.some(phrase => hasPhrase(haystack, phrase))) {
+    return 'cash_to_bank';
+  }
+  const bankToCash = hasDiacritics ? TRANSFER_BANK_TO_CASH_ACCENTED : TRANSFER_BANK_TO_CASH_UNACCENTED;
+  if (bankToCash.some(phrase => hasPhrase(haystack, phrase))) {
+    return 'bank_to_cash';
+  }
+  const bareWithdraw = hasDiacritics ? 'rút tiền' : 'rut tien';
+  if (hasAmount && hasPhrase(haystack, bareWithdraw)) {
+    const normWords = stripVietnameseDiacritics(text).split(/\s+/).filter(Boolean);
+    if (!normWords.some(w => TRANSFER_PURPOSE_EXPENSE_VERBS.has(w))) {
+      return 'bank_to_cash';
+    }
+  }
+  return undefined;
+};
+
+// ---------------------------------------------------------------------------
+// Balance-set intent detection (reconciling Cash / Bank / Total balance)
+// ---------------------------------------------------------------------------
+const BALANCE_SET_KEYWORDS_ACCENTED: readonly string[] = [
+  'tiền mặt đang có',
+  'tiền mặt hiện có',
+  'tiền mặt còn',
+  'tài khoản đang có',
+  'tài khoản hiện có',
+  'tài khoản có',
+  'tài khoản còn',
+  'ngân hàng đang có',
+  'ngân hàng có',
+  'ngân hàng còn',
+  'trong ví đang có',
+  'trong ví còn',
+  'trong ví có',
+  'ví đang có',
+  'ví còn',
+  'số dư tài khoản',
+  'số dư ngân hàng',
+  'số dư tiền mặt',
+  'số dư hiện có',
+  'số dư',
+  'tiền đang có',
+  'đang có',
+  'hiện có',
+];
+const BALANCE_SET_KEYWORDS_UNACCENTED: readonly string[] = BALANCE_SET_KEYWORDS_ACCENTED.map(stripVietnameseDiacritics);
+
+const matchBalanceSet = (text: string, hasDiacritics: boolean): {matched: boolean; walletHint?: AccountType} => {
+  const words = text.split(/\s+/).filter(Boolean);
+  const firstWord = words[0];
+  if (firstWord && isExpenseVerb(firstWord, hasDiacritics)) {
+    return {matched: false};
+  }
+
+  const haystack = hasDiacritics ? text.toLowerCase() : stripVietnameseDiacritics(text);
+  const list = hasDiacritics ? BALANCE_SET_KEYWORDS_ACCENTED : BALANCE_SET_KEYWORDS_UNACCENTED;
+  if (!list.some(kw => hasPhrase(haystack, kw))) {
+    return {matched: false};
+  }
+
+  const walletHint =
+    detectWalletHint(text, hasDiacritics) ??
+    (hasPhrase(stripVietnameseDiacritics(text), 'vi con') || hasPhrase(stripVietnameseDiacritics(text), 'vi dang co')
+      ? 'cash'
+      : undefined);
+
+  return {matched: true, walletHint};
 };
 
 // ---------------------------------------------------------------------------
@@ -818,6 +977,8 @@ interface ClassificationResult {
   kind: VoiceEntryKind;
   personName?: string;
   explicitDirection?: 'pay' | 'collect';
+  transferDirection?: TransferDirection;
+  walletHint?: AccountType;
 }
 
 const classifyIntent = (
@@ -826,6 +987,7 @@ const classifyIntent = (
   hasDiacritics: boolean,
   hasReminderCue: boolean,
   hasFutureReminder: boolean,
+  hasAmount: boolean,
 ): ClassificationResult => {
   const text = mainText.replace(EDGE_PUNCT_RE, '').replace(/\s+/g, ' ').trim();
   const norm = stripVietnameseDiacritics(text);
@@ -1003,19 +1165,31 @@ const classifyIntent = (
     }
   }
 
-  // -------------------- Priority 4: income --------------------
-  // 4a. "<Giver> cho|tặng|biếu|chuyển|gửi|lì xì|mừng tuổi|thưởng" (checked before keywords so personName is extracted).
+  // -------------------- Priority 4: transfer --------------------
+  const transferDirection = matchTransferDirection(text, hasDiacritics, hasAmount);
+  if (transferDirection) {
+    return {kind: 'transfer', transferDirection};
+  }
+
+  // -------------------- Priority 5: balance_set --------------------
+  const balanceSet = matchBalanceSet(text, hasDiacritics);
+  if (balanceSet.matched) {
+    return {kind: 'balance_set', walletHint: balanceSet.walletHint};
+  }
+
+  // -------------------- Priority 6: income --------------------
+  // 6a. "<Giver> cho|tặng|biếu|chuyển|gửi|lì xì|mừng tuổi|thưởng" (checked before keywords so personName is extracted).
   const giverName = matchGiverIncome(text, hasDiacritics);
   if (giverName) {
     return {kind: 'income', personName: giverName};
   }
 
-  // 4b. Explicit income keywords.
+  // 6b. Explicit income keywords.
   if (matchesIncomeKeyword(text, hasDiacritics)) {
     return {kind: 'income'};
   }
 
-  // -------------------- Priority 5: expense --------------------
+  // -------------------- Priority 7: expense --------------------
   return {kind: 'expense'};
 };
 
@@ -1036,7 +1210,7 @@ const capLength = (text: string, maxLength: number): string => {
 const cleanNonExpenseTitle = (mainText: string, kind: Exclude<VoiceEntryKind, 'expense'>): string => {
   let text = mainText.replace(EDGE_PUNCT_RE, '').replace(/\s+/g, ' ').trim();
 
-  if (kind !== 'income') {
+  if (kind !== 'income' && kind !== 'balance_set' && kind !== 'transfer') {
     for (let pass = 0; pass < 2; pass++) {
       const next = text.replace(LEADING_DEBT_FILLER_RE, '').trim();
       if (next === text || next === '') {
@@ -1053,7 +1227,10 @@ const cleanNonExpenseTitle = (mainText: string, kind: Exclude<VoiceEntryKind, 'e
     text = next;
   }
 
-  const maxLength = kind === 'income' ? MAX_INCOME_TITLE_LENGTH : MAX_DEBT_TITLE_LENGTH;
+  const maxLength =
+    kind === 'income' || kind === 'balance_set' || kind === 'transfer'
+      ? MAX_INCOME_TITLE_LENGTH
+      : MAX_DEBT_TITLE_LENGTH;
   return capLength(text, maxLength);
 };
 
@@ -1125,10 +1302,25 @@ export const parseVoiceEntries = (transcript: string, options: ParseVoiceEntries
         hasDiacritics,
         hasReminderCue,
         reminderMatch !== null,
+        amountMatch !== null,
       );
 
+      const detectedWalletHint =
+        classification.kind === 'transfer'
+          ? undefined
+          : (classification.walletHint ?? detectWalletHint(mainText, hasDiacritics));
+
       if (classification.kind === 'expense') {
-        const parsed = parseVoiceExpense(segment, options);
+        let parsed = parseVoiceExpense(segment, options);
+        if (detectedWalletHint) {
+          const strippedSegment = stripWalletCues(segment, hasDiacritics);
+          if (strippedSegment) {
+            const strippedParsed = parseVoiceExpense(strippedSegment, options);
+            if (strippedParsed.title !== '' && strippedParsed.amount === parsed.amount) {
+              parsed = strippedParsed;
+            }
+          }
+        }
         return {
           kind: 'expense',
           title: parsed.title,
@@ -1137,10 +1329,28 @@ export const parseVoiceEntries = (transcript: string, options: ParseVoiceEntries
           date: parsed.date ?? sharedDate,
           categoryId: parsed.categoryId,
           rawSegment: segment,
+          ...(detectedWalletHint ? {walletHint: detectedWalletHint} : {}),
         };
       }
 
-      const title = cleanNonExpenseTitle(mainText, classification.kind);
+      let titleSource = mainText;
+      if (detectedWalletHint && classification.kind !== 'balance_set') {
+        const strippedMain = stripWalletCues(mainText, hasDiacritics);
+        const strippedWords = strippedMain.split(/\s+/).filter(Boolean);
+        if (
+          strippedWords.length >= 2 ||
+          (strippedWords.length === 1 && !LONE_VERB_KEEP_TITLE.has(String(strippedWords[0]).toLowerCase()))
+        ) {
+          titleSource = strippedMain;
+        }
+      }
+
+      const title =
+        classification.kind === 'transfer'
+          ? classification.transferDirection === 'bank_to_cash'
+            ? 'Rút tiền mặt'
+            : 'Nạp vào tài khoản'
+          : cleanNonExpenseTitle(titleSource, classification.kind);
       const amount = amountMatch ? amountMatch.amount : null;
       const amountText = amountMatch ? amountToFieldText(amountMatch.amount, options.maxDecimals) : '';
       const isDebtWithReminder =
@@ -1166,6 +1376,8 @@ export const parseVoiceEntries = (transcript: string, options: ParseVoiceEntries
           : {}),
         ...(reminderDirection ? {reminderDirection} : {}),
         ...(hasReminderCue ? {hasReminderCue: true} : {}),
+        ...(detectedWalletHint ? {walletHint: detectedWalletHint} : {}),
+        ...(classification.transferDirection ? {transferDirection: classification.transferDirection} : {}),
       };
     })
     .filter(entry => entry.title !== '' || entry.amount !== null);

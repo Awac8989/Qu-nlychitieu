@@ -14,6 +14,8 @@ import type {BudgetScopeList} from '../domain/budgetScopes';
 import {RowActionsSheet} from '../ui/sheets/RowActionsSheet';
 import {ListSortSheet} from '../features/spending/sheets/ListSortSheet';
 import {VoiceQuickSheet} from '../features/spending/sheets/VoiceQuickSheet';
+import {BalanceSheet} from '../features/spending/sheets/BalanceSheet';
+import {TransferSheet} from '../features/spending/sheets/TransferSheet';
 import type {RowExtraAction} from '../ui/hooks/useRowActions';
 // Loaded at startup on purpose, and it must stay: see below.
 import '../ui/atoms/CustomBottomSheet';
@@ -51,11 +53,23 @@ registerSheet('budget-sheet', (props: SheetProps<'budget-sheet'>) => <BudgetShee
 registerSheet('row-actions-sheet', (props: SheetProps<'row-actions-sheet'>) => <RowActionsSheet {...props} />);
 registerSheet('list-sort-sheet', (props: SheetProps<'list-sort-sheet'>) => <ListSortSheet {...props} />);
 registerSheet('voice-quick-sheet', (props: SheetProps<'voice-quick-sheet'>) => <VoiceQuickSheet {...props} />);
+registerSheet('balance-sheet', (props: SheetProps<'balance-sheet'>) => <BalanceSheet {...props} />);
+registerSheet('transfer-sheet', (props: SheetProps<'transfer-sheet'>) => <TransferSheet {...props} />);
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
     'list-sort-sheet': SheetDefinition;
     'voice-quick-sheet': SheetDefinition;
+    'balance-sheet': SheetDefinition<{
+      payload?: {
+        initialAccountId?: string;
+      };
+    }>;
+    'transfer-sheet': SheetDefinition<{
+      payload?: {
+        initialDirection?: 'bank_to_cash' | 'cash_to_bank';
+      };
+    }>;
     'icon-picker-sheet': SheetDefinition<{
       payload: {
         selectedIcon?: string;

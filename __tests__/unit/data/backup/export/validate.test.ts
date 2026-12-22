@@ -24,6 +24,7 @@ const base: ExportData = {
   ],
   accounts: [],
   incomes: [],
+  transfers: [],
 };
 
 const envelope = (patch: (d: ExportData) => void): unknown => {

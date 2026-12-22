@@ -2,6 +2,7 @@ import {useCallback} from 'react';
 import {useFreshWhileFocused} from '../../../../ui/hooks/useFreshWhileFocused';
 import {useAppDispatch, useAppSelector} from '../../../../store/hooks';
 import {fetchBudgetsByMonth, selectCurrentBudget} from '../../../../store/slices/budgetDataSlice';
+import {selectBalanceSummary} from '../../../../store/slices/balanceSlice';
 import {getAppVersion} from '../../../../platform/getVersion';
 import {formatDisplayDate} from '../../../../platform/dateFormat';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
@@ -25,6 +26,7 @@ export const useSettings = () => {
   // Settings' budget row edits the month Home and Reports show.
   const {yearMonth} = useMonthNavigation();
   const currentBudget = useAppSelector(state => selectCurrentBudget(state, yearMonth));
+  const balanceSummary = useAppSelector(selectBalanceSummary);
   // In the locale's own order ("Nov 2026", "2026年11月"), not name-then-year assembled here.
   const monthLabel = formatDisplayDate(`${yearMonth}-01`, 'monthYear');
   const {handleBudgetSave, handleBudgetRemove} = useBudgetActions(yearMonth, monthLabel);
@@ -44,6 +46,7 @@ export const useSettings = () => {
     userName,
     preferences: useSettingsPreferences(),
     budget: {current: currentBudget, monthLabel, yearMonth, save: handleBudgetSave, remove: handleBudgetRemove},
+    balanceSummary,
     links: useSettingsLinks(),
     data: useDataActions(),
   };

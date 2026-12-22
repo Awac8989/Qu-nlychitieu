@@ -72,7 +72,12 @@ export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'prefere
     });
   };
 
+  const openBalanceSheet = () => {
+    void SheetManager.show('balance-sheet');
+  };
+
   return {
+    openBalanceSheet,
     openBudgetSheet,
     openCurrencySheet,
     openNoiseFloor,

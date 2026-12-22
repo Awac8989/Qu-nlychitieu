@@ -28,6 +28,7 @@ interface ReceivedSectionProps {
   copyFromMonth: string | null;
   onCopyLastMonth: () => void;
   onOpen: (incomeId: string) => void;
+  resolveWalletName?: (accountId?: string | null) => string;
 }
 
 /**
@@ -49,6 +50,7 @@ const ReceivedSectionComponent: React.FC<ReceivedSectionProps> = ({
   copyFromMonth,
   onCopyLastMonth,
   onOpen,
+  resolveWalletName,
 }) => {
   const {t} = useTranslation();
   const formatAmount = useFormatAmount();
@@ -94,6 +96,8 @@ const ReceivedSectionComponent: React.FC<ReceivedSectionProps> = ({
           const categoryName = category ? displayCategoryName(category.name, t) : '';
           const title = income.note || categoryName;
           const day = formatDisplayDate(income.date, 'dayMonth');
+          const walletName = resolveWalletName ? resolveWalletName(income.accountId) : '';
+          const metaLine = [income.note ? categoryName : '', day, walletName].filter(Boolean).join(' · ');
           return (
             <TouchableOpacity
               key={income.id}
@@ -122,7 +126,7 @@ const ReceivedSectionComponent: React.FC<ReceivedSectionProps> = ({
                     {title}
                   </PrimaryText>
                   <PrimaryText size={11} color={colors.secondaryText} numberOfLines={1}>
-                    {income.note ? `${categoryName} · ${day}` : day}
+                    {metaLine}
                   </PrimaryText>
                 </View>
               </View>

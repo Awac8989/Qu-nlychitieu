@@ -21,6 +21,7 @@ import {hexToRgba} from '../../../../ui/colorUtils';
 import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
 import {DueDebtRemindersBanner} from '../../../../ui/molecules/DueDebtRemindersBanner';
 import {useDueDebtReminders} from '../../../../ui/hooks/useDueDebtReminders';
+import {useWallets} from '../../../../ui/hooks/useWallets';
 import {logRejection} from '../../../../platform/errorLog';
 
 export const IndividualDebtsScreen = () => {
@@ -44,6 +45,7 @@ export const IndividualDebtsScreen = () => {
   } = useIndividualDebts(route);
   const {t} = useTranslation();
   const formatAmount = useFormatAmount();
+  const {resolveName: resolveWalletName} = useWallets();
   const {
     reminders: dueDebtReminders,
     settleReminder,
@@ -226,6 +228,7 @@ export const IndividualDebtsScreen = () => {
         ListHeaderComponent={ListHeader}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         tutorialSwipeRef={tutorialRef}
+        resolveWalletName={resolveWalletName}
       />
       <AddFab
         kind="debt"

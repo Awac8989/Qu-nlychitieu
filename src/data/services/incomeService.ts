@@ -3,7 +3,7 @@ import type {Clause} from '@nozbe/watermelondb/QueryDescription';
 import {database} from '../database/database';
 import {Income} from '../database/models/Income';
 import {assertUserId} from './assertUserId';
-import {resolveDefaultAccount} from './accountService';
+import {resolveWalletForWrite} from './accountService';
 import {isUsersCategoryOfKind} from './categoryKind';
 import {monthDateClauses} from './expenseDateRange';
 import {compareDateKeys, isIsoDay} from '../../domain/dates';
@@ -82,7 +82,7 @@ const assertIncomeFields = async (
 
 export const createIncome = async (
   userId: string,
-  input: {categoryId: string; amount: number; date: IsoDay; note: string},
+  input: {categoryId: string; amount: number; date: IsoDay; note: string; accountId?: string},
   /** A fixed id, as createExpense's: a replayed outside-the-app entry is saved once. */
   options: {id?: string} = {},
 ): Promise<string> => {
@@ -94,7 +94,7 @@ export const createIncome = async (
       return;
     }
     await assertIncomeFields(userId, input);
-    const {accountId, prepared} = await resolveDefaultAccount(userId);
+    const {accountId, prepared} = await resolveWalletForWrite(userId, input.accountId);
     const income = database.get<Income>('incomes').prepareCreate(i => {
       i.userId = userId;
       i.categoryId = input.categoryId;
@@ -114,7 +114,7 @@ export const createIncome = async (
 
 export const updateIncome = async (
   incomeId: string,
-  patch: {categoryId?: string; amount?: number; date?: IsoDay; note?: string},
+  patch: {categoryId?: string; amount?: number; date?: IsoDay; note?: string; accountId?: string},
 ): Promise<void> => {
   await database.write(async () => {
     const income = await database.get<Income>('incomes').find(incomeId);
@@ -123,7 +123,9 @@ export const updateIncome = async (
       date: patch.date ?? income.date,
       categoryId: patch.categoryId ?? income.categoryId,
     });
-    await income.update(i => {
+    const resolvedWallet =
+      patch.accountId !== undefined ? await resolveWalletForWrite(income.userId, patch.accountId) : null;
+    const incomeUpdate = income.prepareUpdate(i => {
       if (patch.categoryId !== undefined) {
         i.categoryId = patch.categoryId;
       }
@@ -136,7 +138,11 @@ export const updateIncome = async (
       if (patch.note !== undefined) {
         i.note = patch.note;
       }
+      if (resolvedWallet !== null) {
+        i.accountId = resolvedWallet.accountId;
+      }
     });
+    await database.batch([...(resolvedWallet?.prepared ?? []), incomeUpdate]);
   });
 };
 

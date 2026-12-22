@@ -20,6 +20,7 @@ import {migrations} from '../../src/data/database/migrations';
 import {V5_TABLES} from '../../src/data/database/v5Tables';
 import {V6_TABLES} from '../../src/data/database/v6Tables';
 import {V7_TABLES} from '../../src/data/database/v7Tables';
+import {V8_ADDED_COLUMNS, V8_TABLES} from '../../src/data/database/v8Tables';
 import {EXPENSES_USER_DATE_INDEX_SQL} from '../../src/data/database/indexes';
 import {epochFromIsoDate} from '../../src/domain/isoEpoch';
 
@@ -28,19 +29,23 @@ interface SchemaRow {
   sql: string;
 }
 
-type Historic = 1 | 2 | 3 | 4 | 5 | 6;
+type Historic = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 const V5_TABLE_NAMES = new Set(V5_TABLES.map(t => t.name));
 const V6_TABLE_NAMES = new Set(V6_TABLES.map(t => t.name));
 const V7_TABLE_NAMES = new Set(V7_TABLES.map(t => t.name));
+const V8_TABLE_NAMES = new Set(V8_TABLES.map(t => t.name));
 const V5_COLUMNS = new Set(['account_id', 'created_at', 'updated_at', 'kind', 'sort_order']);
+const isV8Column = (tableName: string, columnName: string): boolean =>
+  (V8_ADDED_COLUMNS[tableName] ?? []).some(col => col.name === columnName);
 
 /** The tables as they were at `version`, rebuilt from today's definitions. */
 const historicSchema = (version: Historic) =>
   appSchema({
     version,
     tables: Object.values(schema.tables)
-      .filter(table => !V7_TABLE_NAMES.has(table.name))
+      .filter(table => !V8_TABLE_NAMES.has(table.name))
+      .filter(table => version >= 7 || !V7_TABLE_NAMES.has(table.name))
       .filter(table => version >= 6 || !V6_TABLE_NAMES.has(table.name))
       .filter(table => version >= 5 || !V5_TABLE_NAMES.has(table.name))
       .filter(table => version >= 3 || table.name !== 'budgets')
@@ -49,6 +54,7 @@ const historicSchema = (version: Historic) =>
           name: table.name,
           columns: Object.values(table.columns)
             .filter(column => version >= 5 || !V5_COLUMNS.has(column.name))
+            .filter(column => !isV8Column(table.name, column.name))
             .map(column =>
               // 2.0 shipped category_status / debtor_status without indexes.
               version === 1 && (column.name === 'category_status' || column.name === 'debtor_status')
@@ -128,10 +134,10 @@ describe('schema upgrade paths', () => {
   it('covers every shipped generation: migrations start at schema 1 and end at the current version', () => {
     expect(migrations.minVersion).toBe(1);
     expect(migrations.maxVersion).toBe(schema.version);
-    expect(schema.version).toBe(7);
+    expect(schema.version).toBe(8);
   });
 
-  it('upgrades schema 5 → current by creating recurring_rules and debt_reminders while matching a fresh install', () => {
+  it('upgrades schema 5 → current by creating recurring_rules, debt_reminders, and account_transfers while matching a fresh install', () => {
     const db = new Database(':memory:');
     db.exec(encodeSchema(historicSchema(5)));
     db.exec('pragma user_version = 5');
@@ -139,16 +145,28 @@ describe('schema upgrade paths', () => {
     expect(structure(db)).toEqual(structure(fresh));
     expect(count(db, 'recurring_rules')).toBe(0);
     expect(count(db, 'debt_reminders')).toBe(0);
+    expect(count(db, 'account_transfers')).toBe(0);
     db.close();
   });
 
-  it('upgrades schema 6 → 7 by creating debt_reminders while matching a fresh install', () => {
+  it('upgrades schema 6 → 8 by creating debt_reminders and account_transfers while matching a fresh install', () => {
     const db = new Database(':memory:');
     db.exec(encodeSchema(historicSchema(6)));
     db.exec('pragma user_version = 6');
     upgrade(db, 6);
     expect(structure(db)).toEqual(structure(fresh));
     expect(count(db, 'debt_reminders')).toBe(0);
+    expect(count(db, 'account_transfers')).toBe(0);
+    db.close();
+  });
+
+  it('upgrades schema 7 → 8 by creating account_transfers and adding account_id columns while matching a fresh install', () => {
+    const db = new Database(':memory:');
+    db.exec(encodeSchema(historicSchema(7)));
+    db.exec('pragma user_version = 7');
+    upgrade(db, 7);
+    expect(structure(db)).toEqual(structure(fresh));
+    expect(count(db, 'account_transfers')).toBe(0);
     db.close();
   });
 

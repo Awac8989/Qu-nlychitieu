@@ -12,6 +12,7 @@ import {monthSelectionReducer} from './slices/monthSelectionSlice';
 import {budgetReducer} from './slices/budgetDataSlice';
 import {dataErrorReducer} from './slices/dataErrorSlice';
 import {incomeReducer} from './slices/incomeDataSlice';
+import {balanceReducer} from './slices/balanceSlice';
 
 const appReducer = combineReducers({
   currencyData: currencyDataReducer,
@@ -26,6 +27,7 @@ const appReducer = combineReducers({
   budget: budgetReducer,
   dataError: dataErrorReducer,
   income: incomeReducer,
+  balance: balanceReducer,
 });
 
 /**

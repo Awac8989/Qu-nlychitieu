@@ -7,7 +7,9 @@ import {useTranslation} from 'react-i18next';
 import {MonthNavigator} from '../../../../ui/atoms/MonthNavigator';
 import {navigate} from '../../../../platform/navigationUtils';
 import {TransactionList} from '../../components/TransactionList';
+import {CurrentBalanceCard} from '../../components/CurrentBalanceCard';
 import {DueRecurringBanner} from '../../components/DueRecurringBanner';
+import {useCurrentBalance} from '../../hooks/useCurrentBalance';
 import {useDueRecurring} from '../../hooks/useDueRecurring';
 import {DueDebtRemindersBanner} from '../../../../ui/molecules/DueDebtRemindersBanner';
 import {useDueDebtReminders} from '../../../../ui/hooks/useDueDebtReminders';
@@ -19,6 +21,9 @@ import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
 import {Amount} from '../../../../ui/atoms/Amount';
 import {EmptyState} from '../../../../ui/atoms/EmptyState';
+import {useBudgetActions} from '../../../../ui/hooks/useBudgetActions';
+import {useBudgetScopes} from '../../../../ui/hooks/useBudgetScopes';
+import {useCurrency} from '../../../../ui/hooks/useCurrency';
 import {useFormatAmount} from '../../../../ui/hooks/useFormatAmount';
 import {SheetManager} from 'react-native-actions-sheet';
 import {DailyBudgetRow} from '../../../../ui/atoms/DailyBudgetRow';
@@ -26,6 +31,7 @@ import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
 import {useDataError} from '../../../../ui/hooks/useDataError';
 import {gs, hitSlop} from '../../../../ui/globalStyles';
 import {keptOf} from '../../../../domain/periodMath';
+import {logRejection} from '../../../../platform/errorLog';
 import {formatPercent} from '../../../../platform/numberFormat';
 import {markTimeToInteractive} from '../../../../platform/startupMarker';
 
@@ -36,11 +42,38 @@ export const HomeScreen = () => {
   const {colors, userName, refresh, month, totals, budget, list} = useHome();
   const {t} = useTranslation();
   const formatAmount = useFormatAmount();
+  const currency = useCurrency();
+  const budgetScopes = useBudgetScopes(month.yearMonth);
+  const {handleBudgetSave, handleBudgetRemove} = useBudgetActions(month.yearMonth, month.label);
+  const {summary: balanceSummary} = useCurrentBalance();
   const {dueRules, confirmRule, skipRule} = useDueRecurring();
   const {reminders: dueDebtReminders, settleReminder, snoozeReminder, dismissReminder} = useDueDebtReminders();
   const openVoiceQuick = useCallback(() => {
     void SheetManager.show('voice-quick-sheet');
   }, []);
+  const openBalanceSheet = useCallback(() => {
+    void SheetManager.show('balance-sheet');
+  }, []);
+  const openWalletBalanceSheet = useCallback((accountId: string) => {
+    void SheetManager.show('balance-sheet', {payload: {initialAccountId: accountId}});
+  }, []);
+  const openTransferSheet = useCallback(() => {
+    void SheetManager.show('transfer-sheet');
+  }, []);
+  const openBudgetSheet = useCallback(() => {
+    void SheetManager.show('budget-sheet', {
+      payload: {
+        currencySymbol: currency.symbol,
+        currencyCode: currency.code,
+        monthLabel: month.label,
+        scopes: budgetScopes,
+        onSave: (amount: number, everyMonth: boolean, categoryId?: string) =>
+          logRejection(handleBudgetSave(amount, everyMonth, categoryId)),
+        onRemove: (isRecurring: boolean, categoryId?: string) =>
+          logRejection(handleBudgetRemove(isRecurring, categoryId)),
+      },
+    });
+  }, [budgetScopes, currency.code, currency.symbol, handleBudgetRemove, handleBudgetSave, month.label]);
   const {shouldShowTutorial, tutorialRef, dismissTutorial} = useSwipeTutorial({
     screen: 'home',
     itemCount: list.transactions.length,
@@ -99,6 +132,12 @@ export const HomeScreen = () => {
     () => (
       <View style={gs.mx16}>
         <DataErrorBanner domains={HOME_DOMAINS} />
+        <CurrentBalanceCard
+          summary={balanceSummary}
+          onPressAdjust={openBalanceSheet}
+          onPressTransfer={openTransferSheet}
+          onPressWallet={openWalletBalanceSheet}
+        />
         <TouchableOpacity
           onPress={openMonthPicker}
           activeOpacity={0.7}
@@ -151,7 +190,12 @@ export const HomeScreen = () => {
         </TouchableOpacity>
 
         {budget ? (
-          <View style={[gs.px14, gs.py10, gs.rounded12, gs.mt6, {backgroundColor: colors.secondaryAccent}]}>
+          <TouchableOpacity
+            onPress={openBudgetSheet}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('settings.budget')}
+            style={[gs.px14, gs.py10, gs.rounded12, gs.mt6, {backgroundColor: colors.secondaryAccent}]}>
             <View style={gs.rowBetweenCenter}>
               <Amount size={12} weight="semibold" color={budget.exceeded ? colors.accentOrange : colors.primaryText}>
                 {budget.exceeded
@@ -181,7 +225,7 @@ export const HomeScreen = () => {
                 isCurrentMonth={month.isCurrent}
               />
             </View>
-          </View>
+          </TouchableOpacity>
         ) : null}
 
         <DueRecurringBanner dueRules={dueRules} onConfirm={confirmRule} onSkip={skipRule} />
@@ -195,6 +239,11 @@ export const HomeScreen = () => {
       </View>
     ),
     [
+      balanceSummary,
+      openBalanceSheet,
+      openTransferSheet,
+      openWalletBalanceSheet,
+      openBudgetSheet,
       month,
       totals,
       budget,

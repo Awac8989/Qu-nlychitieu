@@ -9,6 +9,7 @@ import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {Amount} from '../../../ui/atoms/Amount';
 import {Icon} from '../../../ui/atoms/Icons';
 import {CategoryContainer} from '../../../ui/molecules/CategoryContainer';
+import {WalletSelector} from '../../../ui/molecules/WalletSelector';
 import {PrimaryButton} from '../../../ui/atoms/PrimaryButton';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
@@ -42,6 +43,9 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft}) =>
   const amountRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const {
     categories,
+    wallets,
+    selectedAccountId,
+    setSelectedAccountId,
     selectedCategories,
     toggleCategorySelection,
     applyVoiceExpense,
@@ -138,29 +142,62 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft}) =>
         )}
 
         {dailyBudgetInfo ? (
-          <View style={[gs.rowCenter, gs.gap6, gs.mb10]}>
-            <Icon name="target" size={13} color={dailyBudgetInfo.exceeded ? colors.accentOrange : colors.accentGreen} />
-            <Amount weight="medium" size={11} color={colors.secondaryText}>
-              {t('transaction.dailyBudget', {amount: formatAmount(Math.round(dailyBudgetInfo.dailyBudget))})}
-            </Amount>
-            <PrimaryText size={11} color={colors.secondaryText}>
-              ·
-            </PrimaryText>
-            <Amount
-              weight="medium"
-              size={11}
-              color={dailyBudgetInfo.exceeded ? colors.accentOrange : colors.accentGreen}>
-              {dailyBudgetInfo.exceeded
-                ? t('transaction.dailyExceeded', {
-                    amount: formatAmount(Math.round(Math.abs(dailyBudgetInfo.dailyRemaining))),
-                  })
-                : t('transaction.dailyRemaining', {amount: formatAmount(Math.round(dailyBudgetInfo.dailyRemaining))})}
-            </Amount>
-          </View>
+          dailyBudgetInfo.source === 'cash' ? (
+            <View style={[gs.rowCenter, gs.gap6, gs.mb10]}>
+              <Icon name="wallet" size={13} color={colors.secondaryText} />
+              <Amount weight="medium" size={11} color={colors.secondaryText} style={gs.flex1}>
+                {dailyBudgetInfo.exceeded
+                  ? t('balance.dailyHintOver', {
+                      allowance: formatAmount(Math.round(dailyBudgetInfo.dailyBudget)),
+                      over: formatAmount(Math.round(Math.abs(dailyBudgetInfo.dailyRemaining))),
+                    })
+                  : t('balance.dailyHint', {
+                      allowance: formatAmount(Math.round(dailyBudgetInfo.dailyBudget)),
+                      left: formatAmount(Math.round(dailyBudgetInfo.dailyRemaining)),
+                    })}
+              </Amount>
+            </View>
+          ) : (
+            <View style={[gs.rowCenter, gs.gap6, gs.mb10]}>
+              <Icon
+                name="target"
+                size={13}
+                color={dailyBudgetInfo.exceeded ? colors.accentOrange : colors.accentGreen}
+              />
+              <Amount weight="medium" size={11} color={colors.secondaryText}>
+                {t('transaction.dailyBudget', {amount: formatAmount(Math.round(dailyBudgetInfo.dailyBudget))})}
+              </Amount>
+              <PrimaryText size={11} color={colors.secondaryText}>
+                ·
+              </PrimaryText>
+              <Amount
+                weight="medium"
+                size={11}
+                color={dailyBudgetInfo.exceeded ? colors.accentOrange : colors.accentGreen}>
+                {dailyBudgetInfo.exceeded
+                  ? t('transaction.dailyExceeded', {
+                      amount: formatAmount(Math.round(Math.abs(dailyBudgetInfo.dailyRemaining))),
+                    })
+                  : t('transaction.dailyRemaining', {amount: formatAmount(Math.round(dailyBudgetInfo.dailyRemaining))})}
+              </Amount>
+            </View>
+          )
         ) : null}
 
         {/* Editing only: money that came back on this expense (2.8 refunds). */}
         {editing ? <ExpenseRefunds expenseId={editing.id} expenseAmount={editing.amount} /> : null}
+
+        {wallets.length > 0 ? (
+          <View style={gs.mb12}>
+            <WalletSelector
+              wallets={wallets}
+              selectedId={selectedAccountId}
+              onSelect={setSelectedAccountId}
+              label={t('wallet.sourceLabel')}
+              compact
+            />
+          </View>
+        ) : null}
 
         {/* No future dates: the month picker cannot browse future months, so a
           future-dated expense would be saved and then unreachable (B4). */}

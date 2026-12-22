@@ -11,6 +11,7 @@ import {
   Income,
   RecurringRule,
   DebtReminder,
+  AccountTransfer,
 } from '.';
 
 /**
@@ -31,4 +32,5 @@ export const MODEL_CLASSES = [
   Income,
   RecurringRule,
   DebtReminder,
+  AccountTransfer,
 ];

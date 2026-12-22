@@ -8,6 +8,8 @@ import {selectActiveCategories, selectActiveIncomeCategories} from '../../../sto
 import {createExpense, findCategoryIdForTitle} from '../../../data/services/expenseService';
 import {createIncome} from '../../../data/services/incomeService';
 import {createDebt} from '../../../data/services/debtService';
+import {ensureDefaultWallets, reconcileWalletBalance} from '../../../data/services/accountService';
+import {createTransfer} from '../../../data/services/transferService';
 import {findOrCreatePersonDebtor, getAllDebtorsByUserId, type DebtorData} from '../../../data/services/debtorService';
 import {createDebtReminder} from '../../../data/services/debtReminderService';
 import {ensureYearInCache} from '../../../data/services/availableYearsCache';
@@ -16,8 +18,14 @@ import {daysInMonth, formatDate, getISODateTime, isIsoDay, toDayKey} from '../..
 import {BORROW, LEND} from '../../../domain/debtType';
 import {formatDebtorName, matchDebtorByName} from '../../../domain/debtorMatch';
 import {stripVietnameseDiacritics} from '../../../domain/voice/normalizeText';
-import {parseVoiceEntries, type ParsedVoiceEntry, type VoiceEntryKind} from '../../../domain/voice/parseVoiceEntries';
-import type {DebtReminderDirection, DebtType, IsoDay} from '../../../domain/types';
+import {
+  parseVoiceEntries,
+  type ParsedVoiceEntry,
+  type TransferDirection,
+  type VoiceEntryKind,
+} from '../../../domain/voice/parseVoiceEntries';
+import type {AccountType, DebtReminderDirection, DebtType, IsoDay} from '../../../domain/types';
+import {balanceIncludeDebtsPreference} from '../../../platform/balancePrefs';
 import {getCurrencyDecimals} from '../../../platform/currencyLocale';
 import {requestReminderPermission, scheduleOneShotReminder} from '../../../ui/reminderBridge';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
@@ -41,12 +49,16 @@ const VOICE_KIND_ORDER: readonly VoiceEntryKind[] = [
   'debt_borrow',
   'debt_collect',
   'debt_repay',
+  'balance_set',
+  'transfer',
 ];
 
 type ReminderPreset = 'off' | 'custom' | 'tomorrow' | '3days' | '7days' | 'monthEnd';
 
 export interface VoiceBatchItem extends ParsedVoiceEntry {
   key: string;
+  walletType: AccountType;
+  transferDirection: TransferDirection;
   matchedDebtorId: string | null;
   matchedDebtorTitle: string | null;
   reminderEnabled: boolean;
@@ -130,6 +142,9 @@ const errorCodeOf = (error: unknown): string => {
 const isItemValid = (item: VoiceBatchItem, userId: string): boolean => {
   if (!userId || item.amount === null || item.amount <= 0) {
     return false;
+  }
+  if (item.kind === 'balance_set' || item.kind === 'transfer') {
+    return true;
   }
   if (isDebtKind(item.kind)) {
     if (!formatDebtorName(item.personName ?? '')) {
@@ -237,6 +252,8 @@ export const useVoiceQuickBatch = (onSaved: (count: number, warningMessage?: str
             }
           } else if (entry.kind === 'income') {
             categoryId = defaultIncomeCatId;
+          } else if (entry.kind === 'balance_set' || entry.kind === 'transfer') {
+            categoryId = undefined;
           } else {
             categoryId = undefined;
             if (personName) {
@@ -282,6 +299,8 @@ export const useVoiceQuickBatch = (onSaved: (count: number, warningMessage?: str
 
           return {
             ...entry,
+            walletType: entry.walletHint ?? 'cash',
+            transferDirection: entry.transferDirection ?? 'bank_to_cash',
             categoryId,
             personName,
             matchedDebtorId,
@@ -445,6 +464,22 @@ export const useVoiceQuickBatch = (onSaved: (count: number, warningMessage?: str
             };
           }
 
+          if (nextKind === 'balance_set' || nextKind === 'transfer') {
+            return {
+              ...item,
+              kind: nextKind,
+              categoryId: undefined,
+              matchedDebtorId: null,
+              matchedDebtorTitle: null,
+              reminderEnabled: false,
+              reminderPreset: 'off',
+              reminderDate: undefined,
+              reminderAtMillis: undefined,
+              reminderDirection: undefined,
+              reminderOnly: false,
+            };
+          }
+
           const matched = item.personName ? matchDebtorByName(item.personName, debtorsRef.current) : null;
           const canRemind = isReminderDebtKind(nextKind);
           return {
@@ -525,6 +560,31 @@ export const useVoiceQuickBatch = (onSaved: (count: number, warningMessage?: str
     );
   }, []);
 
+  const toggleWallet = useCallback((key: string) => {
+    setItems(prev =>
+      prev.map(item => {
+        if (item.key !== key || item.kind === 'transfer') {
+          return item;
+        }
+        return {...item, walletType: item.walletType === 'bank' ? 'cash' : 'bank'};
+      }),
+    );
+  }, []);
+
+  const toggleTransferDirection = useCallback((key: string) => {
+    setItems(prev =>
+      prev.map(item => {
+        if (item.key !== key || item.kind !== 'transfer') {
+          return item;
+        }
+        return {
+          ...item,
+          transferDirection: item.transferDirection === 'bank_to_cash' ? 'cash_to_bank' : 'bank_to_cash',
+        };
+      }),
+    );
+  }, []);
+
   const validItems = items.filter(item => isItemValid(item, userId));
 
   const defaultDebtDescription = useCallback(
@@ -582,14 +642,50 @@ export const useVoiceQuickBatch = (onSaved: (count: number, warningMessage?: str
         return entry;
       };
 
-      for (const item of validItems) {
+      const wallets = await ensureDefaultWallets(userId);
+      const walletIdOf = (walletType: AccountType): string =>
+        walletType === 'bank' ? wallets.bank.id : wallets.cash.id;
+      const includeDebts = balanceIncludeDebtsPreference.get();
+      const todayFormatted = formatDate(undefined, 'YYYY-MM-DD');
+      const todayIso: IsoDay = isIsoDay(todayFormatted) ? todayFormatted : ('1970-01-01' as IsoDay);
+
+      const balanceSetItems = validItems.filter(item => item.kind === 'balance_set');
+      const transferItems = validItems.filter(item => item.kind === 'transfer');
+      const transactionItems = validItems.filter(item => item.kind !== 'balance_set' && item.kind !== 'transfer');
+
+      // Phase 1: Reconcile balance_set FIRST so subsequent expenses/incomes/debts adjust from the stated baseline.
+      for (const item of balanceSetItems) {
+        const amount = item.amount ?? 0;
+        await reconcileWalletBalance(userId, walletIdOf(item.walletType), amount, todayIso, includeDebts);
+        saved += 1;
+      }
+
+      // Phase 2: Internal wallet transfers SECOND.
+      for (const item of transferItems) {
         const entryIso = item.date ?? nowIso;
         const amount = item.amount ?? 0;
+        const fromAccountId = item.transferDirection === 'bank_to_cash' ? wallets.bank.id : wallets.cash.id;
+        const toAccountId = item.transferDirection === 'bank_to_cash' ? wallets.cash.id : wallets.bank.id;
+        await createTransfer(userId, {
+          fromAccountId,
+          toAccountId,
+          amount,
+          date: entryIso,
+          note: item.title || '',
+        });
+        saved += 1;
+      }
+
+      // Phase 3: Expenses, incomes, and debts routed to each item's selected wallet.
+      for (const item of transactionItems) {
+        const entryIso = item.date ?? nowIso;
+        const amount = item.amount ?? 0;
+        const accountId = walletIdOf(item.walletType);
 
         if (item.kind === 'expense') {
           const categoryId = item.categoryId ?? '';
           const title = (item.title || t('defaultCategories.other')).slice(0, MAX_DEBT_DESCRIPTION_LENGTH);
-          await createExpense(userId, title, amount, '', categoryId, entryIso);
+          await createExpense(userId, title, amount, '', categoryId, entryIso, {accountId});
           ensureYearInCache(userId, Number.parseInt(formatDate(entryIso, 'YYYY'), 10));
           saved += 1;
         } else if (item.kind === 'income') {
@@ -600,7 +696,7 @@ export const useVoiceQuickBatch = (onSaved: (count: number, warningMessage?: str
               0,
               MAX_INCOME_NOTE_LENGTH,
             );
-            await createIncome(userId, {categoryId, amount, date: day, note});
+            await createIncome(userId, {categoryId, amount, date: day, note, accountId});
             saved += 1;
           }
         } else {
@@ -624,6 +720,7 @@ export const useVoiceQuickBatch = (onSaved: (count: number, warningMessage?: str
               debtor.id,
               entryIso,
               debtTypeForKind(item.kind),
+              accountId,
             );
           }
 
@@ -691,6 +788,8 @@ export const useVoiceQuickBatch = (onSaved: (count: number, warningMessage?: str
     setPersonName,
     cycleReminderPreset,
     toggleReminderOnly,
+    toggleWallet,
+    toggleTransferDirection,
     saveAll,
   };
 };

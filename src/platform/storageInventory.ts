@@ -35,6 +35,8 @@ export const KEPT_KEYS: ReadonlySet<string> = new Set([
   'listSort',
   'widgetShowAmounts',
   'dailyReminder',
+  'balanceIncludeDebts',
+  'balanceReserveRecurring',
   // a measurement of this device's keyboard, not a choice
   'quickAddKeyboardHeight',
 ]);

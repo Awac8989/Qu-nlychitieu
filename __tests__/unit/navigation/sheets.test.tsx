@@ -21,6 +21,8 @@ import {BudgetSheet} from '../../../src/ui/sheets/BudgetSheet';
 import {RowActionsSheet} from '../../../src/ui/sheets/RowActionsSheet';
 import {ListSortSheet} from '../../../src/features/spending/sheets/ListSortSheet';
 import {VoiceQuickSheet} from '../../../src/features/spending/sheets/VoiceQuickSheet';
+import {BalanceSheet} from '../../../src/features/spending/sheets/BalanceSheet';
+import {TransferSheet} from '../../../src/features/spending/sheets/TransferSheet';
 import '../../../src/navigation/sheets'; // registers, through the mock below (jest hoists it above the imports)
 
 jest.mock('react-native-actions-sheet', () => ({
@@ -48,6 +50,8 @@ const EXPECTED: Record<string, unknown> = {
   'row-actions-sheet': RowActionsSheet,
   'list-sort-sheet': ListSortSheet,
   'voice-quick-sheet': VoiceQuickSheet,
+  'balance-sheet': BalanceSheet,
+  'transfer-sheet': TransferSheet,
 };
 
 it('loads the sheet machinery at startup, which release builds need before the first sheet opens', () => {

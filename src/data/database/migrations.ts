@@ -3,10 +3,27 @@ import {EXPENSES_TITLE_KEY_INDEX_SQL, EXPENSES_USER_DATE_INDEX_SQL, STATUS_INDEX
 import {TIMESTAMP_COLUMNS, V5_TABLES} from './v5Tables';
 import {V6_TABLES} from './v6Tables';
 import {V7_TABLES} from './v7Tables';
+import {ACCOUNT_TRANSFERS_USER_DATE_INDEX_SQL, V8_ADDED_COLUMNS, V8_TABLES} from './v8Tables';
 import {V5_BACKFILL_SQL} from './v5Backfill';
 
 export const migrations = schemaMigrations({
   migrations: [
+    {
+      // v8: wallet-to-wallet transfers + optional wallet link on debts & recurring_rules.
+      toVersion: 8,
+      steps: [
+        ...V8_TABLES.map(table => createTable(table)),
+        addColumns({
+          table: 'debts',
+          columns: [...(V8_ADDED_COLUMNS['debts'] ?? [])],
+        }),
+        addColumns({
+          table: 'recurring_rules',
+          columns: [...(V8_ADDED_COLUMNS['recurring_rules'] ?? [])],
+        }),
+        unsafeExecuteSql(ACCOUNT_TRANSFERS_USER_DATE_INDEX_SQL),
+      ],
+    },
     {
       // v7: offline payment/collection reminders tied to debtors.
       toVersion: 7,

@@ -23,6 +23,7 @@ interface DebtListProps {
   ListHeaderComponent?: React.ComponentType | React.ReactElement | null;
   refreshControl?: React.ReactElement<RefreshControlProps>;
   tutorialSwipeRef?: React.RefObject<SwipeableMethods | null>;
+  resolveWalletName?: (accountId?: string | null) => string;
 }
 
 type ListItem = DayListItem<Debt>;
@@ -39,6 +40,7 @@ const DebtRow = memo(
     onDelete,
     openSwipeableRef,
     tutorialSwipeRef,
+    resolveWalletName,
   }: {
     debt: Debt;
     colors: ThemeColors;
@@ -46,10 +48,14 @@ const DebtRow = memo(
     onDelete: (debtId: string) => void;
     openSwipeableRef: React.RefObject<{close: () => void} | null>;
     tutorialSwipeRef?: React.RefObject<SwipeableMethods | null>;
+    resolveWalletName?: (accountId?: string | null) => string;
   }) => {
     const {t} = useTranslation();
     const formatAmount = useFormatAmount();
     const description = displayDebtDescription(debt.description, t);
+    const formattedDate = formatDisplayDate(debt.date, 'date');
+    const walletName = resolveWalletName ? resolveWalletName(debt.accountId) : '';
+    const subtitle = walletName ? `${formattedDate} · ${walletName}` : formattedDate;
 
     const handleEdit = useCallback(() => {
       onEdit(debt);
@@ -88,8 +94,8 @@ const DebtRow = memo(
               <PrimaryText weight="medium" numberOfLines={1}>
                 {description}
               </PrimaryText>
-              <PrimaryText size={11} color={colors.secondaryText}>
-                {formatDisplayDate(debt.date, 'date')}
+              <PrimaryText size={11} color={colors.secondaryText} numberOfLines={1}>
+                {subtitle}
               </PrimaryText>
             </View>
             <View style={gs.ml10}>
@@ -113,6 +119,7 @@ const DebtListComponent: React.FC<DebtListProps> = ({
   ListHeaderComponent,
   refreshControl,
   tutorialSwipeRef,
+  resolveWalletName,
 }) => {
   const {t} = useTranslation();
   const openSwipeableRef = useRef<{close: () => void} | null>(null);
@@ -150,9 +157,10 @@ const DebtListComponent: React.FC<DebtListProps> = ({
           onDelete={onDelete}
           openSwipeableRef={openSwipeableRef}
           tutorialSwipeRef={item.isFirstRow ? tutorialSwipeRef : undefined}
+          resolveWalletName={resolveWalletName}
         />
       ),
-    [colors, onEdit, onDelete, tutorialSwipeRef],
+    [colors, onEdit, onDelete, tutorialSwipeRef, resolveWalletName],
   );
 
   const ListEmpty = useCallback(

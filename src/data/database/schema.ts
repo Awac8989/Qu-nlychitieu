@@ -3,6 +3,7 @@ import {EXPENSES_TITLE_KEY_INDEX_SQL, EXPENSES_USER_DATE_INDEX_SQL} from './inde
 import {TIMESTAMP_COLUMNS, V5_TABLES} from './v5Tables';
 import {V6_TABLES} from './v6Tables';
 import {V7_TABLES} from './v7Tables';
+import {V8_ADDED_COLUMNS, V8_TABLES} from './v8Tables';
 
 /**
  * Two books on one database (references/blueprint/ZERO_SYSTEM_DESIGN.md):
@@ -11,7 +12,7 @@ import {V7_TABLES} from './v7Tables';
  * table says what it is, so no query can count the wrong kind of money.
  */
 export const schema = appSchema({
-  version: 7,
+  version: 8,
   tables: [
     tableSchema({
       name: 'users',
@@ -79,6 +80,7 @@ export const schema = appSchema({
         {name: 'date', type: 'string', isIndexed: true},
         {name: 'type', type: 'string'},
         ...TIMESTAMP_COLUMNS,
+        ...(V8_ADDED_COLUMNS['debts'] ?? []),
       ],
     }),
     tableSchema({
@@ -94,9 +96,16 @@ export const schema = appSchema({
     }),
     // v5 tables, defined once and shared with the migration (v5Tables.ts).
     ...V5_TABLES.map(table => tableSchema(table)),
-    // v6 tables: offline recurring expense/income rules (v6Tables.ts).
-    ...V6_TABLES.map(table => tableSchema(table)),
+    // v6 tables: offline recurring expense/income rules (v6Tables.ts), plus v8 account_id column.
+    ...V6_TABLES.map(table =>
+      tableSchema({
+        ...table,
+        columns: [...table.columns, ...(V8_ADDED_COLUMNS[table.name] ?? [])],
+      }),
+    ),
     // v7 tables: offline debt payment/collection reminders (v7Tables.ts).
     ...V7_TABLES.map(table => tableSchema(table)),
+    // v8 tables: wallet-to-wallet account transfers (v8Tables.ts).
+    ...V8_TABLES.map(table => tableSchema(table)),
   ],
 });

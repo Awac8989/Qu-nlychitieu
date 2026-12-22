@@ -11,7 +11,11 @@ import {getAllDebtorsByUserId} from '../../../../../src/data/services/debtorServ
 import {getAllDebtsByUserId} from '../../../../../src/data/services/debtService';
 import {getPendingDebtReminders} from '../../../../../src/data/services/debtReminderService';
 import {getIncomesByMonth} from '../../../../../src/data/services/incomeService';
-import {formatDate} from '../../../../../src/domain/dates';
+import {ensureDefaultWallets} from '../../../../../src/data/services/accountService';
+import {getBalanceSummary} from '../../../../../src/data/services/balanceService';
+import {listRecentTransfers} from '../../../../../src/data/services/transferService';
+import {formatDate, isIsoDay} from '../../../../../src/domain/dates';
+import type {IsoDay} from '../../../../../src/domain/types';
 import {BORROW, LEND} from '../../../../../src/domain/debtType';
 import * as reminderBridge from '../../../../../src/ui/reminderBridge';
 import {useVoiceQuickBatch} from '../../../../../src/features/spending/hooks/useVoiceQuickBatch';
@@ -245,5 +249,121 @@ describe('useVoiceQuickBatch', () => {
     });
     expect(result.current.items[0]?.matchedDebtorTitle).toBe('Anh Hùng');
     expect(result.current.validCount).toBe(1);
+
+    // Cycle through debt_borrow -> debt_collect -> debt_repay -> balance_set -> transfer -> expense
+    await act(async () => {
+      result.current.cycleKind(key); // debt_borrow
+      result.current.cycleKind(key); // debt_collect
+      result.current.cycleKind(key); // debt_repay
+      result.current.cycleKind(key); // balance_set
+    });
+    expect(result.current.items[0]?.kind).toBe('balance_set');
+    expect(result.current.validCount).toBe(1);
+
+    await act(async () => {
+      result.current.cycleKind(key); // transfer
+    });
+    expect(result.current.items[0]?.kind).toBe('transfer');
+    expect(result.current.validCount).toBe(1);
+
+    await act(async () => {
+      result.current.cycleKind(key); // wraps back to expense
+    });
+    expect(result.current.items[0]?.kind).toBe('expense');
+  });
+
+  it('reconciles balance_set BEFORE applying expense in mixed speech (2M cash - 50k pho = 1.95M)', async () => {
+    const onSaved = jest.fn();
+    const {result} = await renderHook(() => useVoiceQuickBatch(onSaved), {wrapper});
+
+    await act(async () => {
+      await result.current.parseTranscript('Tiền mặt đang có 2 triệu, ăn phở 50k');
+    });
+    expect(result.current.items).toHaveLength(2);
+    expect(result.current.items[0]?.kind).toBe('balance_set');
+    expect(result.current.items[0]?.walletType).toBe('cash');
+    expect(result.current.items[1]?.kind).toBe('expense');
+    expect(result.current.items[1]?.walletType).toBe('cash');
+
+    await act(async () => {
+      await result.current.saveAll();
+    });
+
+    expect(onSaved).toHaveBeenCalledWith(2, undefined);
+    const todayStr = formatDate(undefined, 'YYYY-MM-DD');
+    const today: IsoDay = isIsoDay(todayStr) ? todayStr : ('2026-01-01' as IsoDay);
+    const summary = await getBalanceSummary(userId, today, 'monday', {includeDebts: true, reserveRecurring: false});
+    const cashWallet = summary.wallets.find(w => w.type === 'cash');
+    expect(cashWallet?.currentBalance).toBe(1_950_000);
+  });
+
+  it('saves transfer without creating fake expense or income and supports direction toggle', async () => {
+    const onSaved = jest.fn();
+    const {result} = await renderHook(() => useVoiceQuickBatch(onSaved), {wrapper});
+
+    await act(async () => {
+      await result.current.parseTranscript('Rút tiền mặt 500k');
+    });
+    expect(result.current.items).toHaveLength(1);
+    const item = result.current.items[0]!;
+    expect(item.kind).toBe('transfer');
+    expect(item.transferDirection).toBe('bank_to_cash');
+
+    // Flip direction: bank_to_cash -> cash_to_bank
+    await act(async () => {
+      result.current.toggleTransferDirection(item.key);
+    });
+    expect(result.current.items[0]?.transferDirection).toBe('cash_to_bank');
+
+    await act(async () => {
+      await result.current.saveAll();
+    });
+
+    expect(onSaved).toHaveBeenCalledWith(1, undefined);
+    const wallets = await ensureDefaultWallets(userId);
+    const transfers = await listRecentTransfers(userId, 5);
+    expect(transfers).toHaveLength(1);
+    expect(transfers[0]).toMatchObject({
+      fromAccountId: wallets.cash.id,
+      toAccountId: wallets.bank.id,
+      amount: 500_000,
+    });
+
+    const month = formatDate(undefined, 'YYYY-MM');
+    expect(await services.getAllExpensesByMonth(userId, month)).toHaveLength(0);
+    expect(await getIncomesByMonth(userId, month)).toHaveLength(0);
+  });
+
+  it('switches wallet via toggleWallet and routes expense, income, and debt to the bank wallet', async () => {
+    const onSaved = jest.fn();
+    const {result} = await renderHook(() => useVoiceQuickBatch(onSaved), {wrapper});
+
+    await act(async () => {
+      await result.current.parseTranscript('Ăn trưa 60k, mẹ cho 200k, cho Nam vay 300k');
+    });
+    expect(result.current.items).toHaveLength(3);
+    const keys = result.current.items.map(i => i.key);
+
+    await act(async () => {
+      for (const k of keys) {
+        result.current.toggleWallet(k);
+      }
+    });
+    expect(result.current.items.every(i => i.walletType === 'bank')).toBe(true);
+
+    await act(async () => {
+      await result.current.saveAll();
+    });
+
+    expect(onSaved).toHaveBeenCalledWith(3, undefined);
+    const wallets = await ensureDefaultWallets(userId);
+    const month = formatDate(undefined, 'YYYY-MM');
+    const expenses = await services.getAllExpensesByMonth(userId, month);
+    const incomes = await getIncomesByMonth(userId, month);
+    const debts = await getAllDebtsByUserId(userId);
+
+    expect(expenses[0]?.accountId).toBe(wallets.bank.id);
+    expect(incomes[0]?.accountId).toBe(wallets.bank.id);
+    expect(debts[0]?.accountId).toBe(wallets.bank.id);
   });
 });

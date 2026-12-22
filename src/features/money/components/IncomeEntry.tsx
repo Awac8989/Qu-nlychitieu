@@ -10,6 +10,7 @@ import {CustomInput} from '../../../ui/atoms/CustomInput';
 import {AmountInput} from '../../../ui/atoms/AmountInput';
 import {DatePicker} from '../../../ui/atoms/DatePicker';
 import {CategoryContainer} from '../../../ui/molecules/CategoryContainer';
+import {WalletSelector} from '../../../ui/molecules/WalletSelector';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {useIncomeForm} from '../hooks/useIncomeForm';
 import {expenseDescriptionSchema} from '../../../i18n/validationSchema';
@@ -64,6 +65,17 @@ const IncomeEntryComponent: React.FC<IncomeEntryProps> = ({editing, yearMonth}) 
             {message}
           </PrimaryText>
         ))}
+
+        {form.wallets.length > 0 ? (
+          <View style={gs.mb15}>
+            <WalletSelector
+              wallets={form.wallets}
+              selectedId={form.accountId}
+              onSelect={form.setAccountId}
+              label={t('wallet.sourceLabel')}
+            />
+          </View>
+        ) : null}
 
         {/* No future days: the month picker cannot browse future months (B4). */}
         <DatePicker

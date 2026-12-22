@@ -15,6 +15,7 @@ import {logRejection} from '../../../platform/errorLog';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {gs} from '../../../ui/globalStyles';
 import {AmountInput} from '../../../ui/atoms/AmountInput';
+import {WalletSelector} from '../../../ui/molecules/WalletSelector';
 import {useDebtForm, type EditedDebt} from '../hooks/useDebtForm';
 
 interface DebtEntryProps {
@@ -38,6 +39,9 @@ const DebtEntryComponent: React.FC<DebtEntryProps> = ({debtor, editing}) => {
     setCreatedAt,
     debtsType,
     setDebtsType,
+    wallets,
+    accountId,
+    setAccountId,
     debtAmountError,
     isValid,
     handleAmountBlur,
@@ -119,6 +123,17 @@ const DebtEntryComponent: React.FC<DebtEntryProps> = ({debtor, editing}) => {
               ))}
             </View>
           )}
+
+          {wallets.length > 0 ? (
+            <View style={gs.mb15}>
+              <WalletSelector
+                wallets={wallets}
+                selectedId={accountId}
+                onSelect={setAccountId}
+                label={t('wallet.sourceLabel')}
+              />
+            </View>
+          ) : null}
 
           <DatePicker
             setShowDatePicker={setShowDatePicker}

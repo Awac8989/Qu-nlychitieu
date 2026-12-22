@@ -7,10 +7,11 @@ import {sortOrderAt} from '../../../domain/categoryOrder';
  * A file's data before upgrading: files older than v4 have no budgets, older
  * than v5 no accounts or incomes (validation defaults all three to []).
  */
-type RawExportData = Omit<ExportData, 'budgets' | 'accounts' | 'incomes'> & {
+type RawExportData = Omit<ExportData, 'budgets' | 'accounts' | 'incomes' | 'transfers'> & {
   budgets?: ExportData['budgets'];
   accounts?: ExportData['accounts'];
   incomes?: ExportData['incomes'];
+  transfers?: ExportData['transfers'];
 };
 
 interface RawExport {
@@ -56,11 +57,18 @@ export const upgradeExportData = (raw: RawExport): ExportData => {
     version = 5;
   }
 
+  // v5 → v6 added wallet-to-wallet transfers and optional debt account links.
+  if (version < 6) {
+    data = {...data, transfers: data.transfers ?? []};
+    version = 6;
+  }
+
   const upgraded: ExportData = {
     ...data,
     budgets: data.budgets ?? [],
     accounts: data.accounts ?? [],
     incomes: data.incomes ?? [],
+    transfers: data.transfers ?? [],
   };
 
   if (__DEV__ && version < CURRENT_EXPORT_VERSION) {

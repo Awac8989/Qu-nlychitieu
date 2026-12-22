@@ -11,6 +11,8 @@ export type WatchedTable =
   | 'debts'
   | 'debtors'
   | 'users'
+  | 'accounts'
+  | 'account_transfers'
   | 'recurring_rules'
   | 'debt_reminders';
 

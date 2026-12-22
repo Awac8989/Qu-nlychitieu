@@ -7,6 +7,14 @@ import {renderHook} from '@testing-library/react-native';
 import {useDailyAllowanceHint} from '../../../../../src/features/spending/hooks/useDailyAllowanceHint';
 
 const mockRead: {fail: boolean} = {fail: false};
+let mockBudget: {amount: number} | undefined = {amount: 3000};
+let mockBalanceSummary: {
+  isCalibrated: boolean;
+  dailyAllowance: number;
+  spendableToday: number;
+  todayOver: number;
+} | null = null;
+
 jest.mock('../../../../../src/store/hooks', () => ({
   useAppDispatch: () => jest.fn(),
   useAppSelector: (select: (s: unknown) => unknown) => select(undefined),
@@ -14,7 +22,10 @@ jest.mock('../../../../../src/store/hooks', () => ({
 jest.mock('../../../../../src/store/slices/userIdSlice', () => ({selectUserId: () => 'u1'}));
 jest.mock('../../../../../src/store/slices/budgetDataSlice', () => ({
   fetchBudgetsByMonth: jest.fn(),
-  selectCurrentBudget: () => ({amount: 3000}),
+  selectCurrentBudget: () => mockBudget,
+}));
+jest.mock('../../../../../src/store/slices/balanceSlice', () => ({
+  selectBalanceSummary: () => mockBalanceSummary,
 }));
 const mockSpend: {spentOnDay: number; spentBeforeDay: number} = {spentOnDay: 40, spentBeforeDay: 0};
 jest.mock('../../../../../src/data/services/periodSummaryService', () => ({
@@ -28,6 +39,12 @@ const hintFor = async (original?: {amount: number; date: string}) =>
     .current;
 
 describe('daily-allowance hint', () => {
+  beforeEach(() => {
+    mockRead.fail = false;
+    mockBudget = {amount: 3000};
+    mockBalanceSummary = null;
+  });
+
   it('shows the figure once the month is read', async () => {
     mockRead.fail = false;
     const hint = await hintFor();
@@ -63,5 +80,62 @@ describe('daily-allowance hint', () => {
   it('shows nothing when the month cannot be read', async () => {
     mockRead.fail = true;
     expect(await hintFor()).toBeNull();
+  });
+
+  it('falls back to calibrated balance daily allowance when no monthly budget is set', async () => {
+    jest.useFakeTimers({now: new Date(2025, 10, 8, 12), advanceTimers: true});
+    mockBudget = undefined;
+    mockBalanceSummary = {
+      isCalibrated: true,
+      dailyAllowance: 500_000,
+      spendableToday: 300_000,
+      todayOver: 0,
+    };
+    try {
+      const {result} = await renderHook(() =>
+        useDailyAllowanceHint({createdAt: '2025-11-08T10:00:00', amount: '100000'}),
+      );
+      expect(result.current).toEqual({
+        source: 'cash',
+        dailyBudget: 500_000,
+        dailyRemaining: 200_000,
+        exceeded: false,
+      });
+
+      const over = await renderHook(() => useDailyAllowanceHint({createdAt: '2025-11-08T10:00:00', amount: '350000'}));
+      expect(over.result.current).toEqual({
+        source: 'cash',
+        dailyBudget: 500_000,
+        dailyRemaining: -50_000,
+        exceeded: true,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('returns null without monthly budget when balance is uncalibrated or entry is not today', async () => {
+    jest.useFakeTimers({now: new Date(2025, 10, 8, 12), advanceTimers: true});
+    mockBudget = undefined;
+    mockBalanceSummary = {
+      isCalibrated: false,
+      dailyAllowance: 500_000,
+      spendableToday: 500_000,
+      todayOver: 0,
+    };
+    try {
+      expect(await hintFor()).toBeNull();
+
+      mockBalanceSummary = {
+        isCalibrated: true,
+        dailyAllowance: 500_000,
+        spendableToday: 500_000,
+        todayOver: 0,
+      };
+      const past = await renderHook(() => useDailyAllowanceHint({createdAt: '2025-11-07T10:00:00', amount: '100000'}));
+      expect(past.result.current).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

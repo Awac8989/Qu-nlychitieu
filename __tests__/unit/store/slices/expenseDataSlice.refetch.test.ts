@@ -33,6 +33,7 @@ const backup = (): ExportData => ({
   budgets: [],
   accounts: [],
   incomes: [],
+  transfers: [],
 });
 
 const titles = (rows: ReadonlyArray<{title: string}>): string[] => rows.map(r => r.title).sort();

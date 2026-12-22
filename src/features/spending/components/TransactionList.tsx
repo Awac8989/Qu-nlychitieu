@@ -9,6 +9,7 @@ import {flattenDayGroups, type DayListItem} from '../../../ui/groupExpensesByDay
 import {usePreference} from '../../../ui/hooks/usePreference';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {useFormatSpend} from '../../../ui/hooks/useFormatSpend';
+import {useWallets} from '../../../ui/hooks/useWallets';
 import {navigate} from '../../../platform/navigationUtils';
 import type {ExpenseWithCategory, RefundListRow} from '../../../domain/types';
 import {arrangeRows, listSortPreference} from '../listSort';
@@ -84,6 +85,7 @@ const TransactionListComponent: React.FC<TransactionListProps> = ({
   // Read once here and handed to every row, so rows subscribe to nothing (audit 2026-11-08 §8.3).
   const formatAmount = useFormatAmount();
   const formatSpend = useFormatSpend();
+  const {wallets, resolveName} = useWallets();
   const chosenSort = usePreference(listSortPreference);
   const sort = sortable ? chosenSort : 'date';
   const openSwipeableRef = useRef<{close: () => void} | null>(null);
@@ -179,10 +181,24 @@ const TransactionListComponent: React.FC<TransactionListProps> = ({
           dayLabel={item.dayLabel}
           t={t}
           formatAmount={formatAmount}
+          walletLabel={wallets.length > 1 && item.row.accountId ? resolveName(item.row.accountId) : undefined}
         />
       );
     },
-    [colors, edgeToEdge, undo, handleEdit, remove, tutorialSwipeRef, undoHeightOf, t, formatAmount, formatSpend],
+    [
+      colors,
+      edgeToEdge,
+      undo,
+      handleEdit,
+      remove,
+      tutorialSwipeRef,
+      undoHeightOf,
+      t,
+      formatAmount,
+      formatSpend,
+      wallets.length,
+      resolveName,
+    ],
   );
 
   const refreshControl = useMemo(

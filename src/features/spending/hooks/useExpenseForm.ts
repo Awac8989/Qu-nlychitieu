@@ -17,6 +17,7 @@ import {netSpent} from '../../../domain/periodMath';
 import {useDialog} from '../../../ui/context/DialogContext';
 import {useTranslation} from 'react-i18next';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
+import {useWallets} from '../../../ui/hooks/useWallets';
 import type {QuickAddDraft} from '../../../ui/quickAddDraft';
 
 /** How long typing must pause before the title is looked up in the history (2.8). */
@@ -43,7 +44,15 @@ export const useExpenseForm = (editing?: EditedExpense, draft?: QuickAddDraft) =
   const userId = useAppSelector(selectUserId);
   const currencyCode = useAppSelector(selectCurrencyCode);
   const categories = useAppSelector(selectActiveCategories);
+  const {wallets, defaultWalletId} = useWallets();
+  const [selectedAccountId, setSelectedAccountId] = useState<string | undefined>(editing?.accountId ?? defaultWalletId);
   const [hasInteracted, setHasInteracted] = useState(false);
+
+  useEffect(() => {
+    if (!selectedAccountId && defaultWalletId) {
+      setSelectedAccountId(defaultWalletId);
+    }
+  }, [defaultWalletId, selectedAccountId]);
   const [selectedCategories, setSelectedCategories] = useState<CategoryData[]>(
     editing ? matchCategory(categories, editing.category) : [],
   );
@@ -153,9 +162,12 @@ export const useExpenseForm = (editing?: EditedExpense, draft?: QuickAddDraft) =
           Number(expenseAmount),
           expenseDescription,
           createdAt,
+          selectedAccountId,
         );
       } else {
-        await createExpense(userId, expenseTitle, Number(expenseAmount), expenseDescription, category.id, createdAt);
+        await createExpense(userId, expenseTitle, Number(expenseAmount), expenseDescription, category.id, createdAt, {
+          accountId: selectedAccountId,
+        });
       }
     } catch (error) {
       if (editing && error instanceof RefundRuleError) {
@@ -176,6 +188,7 @@ export const useExpenseForm = (editing?: EditedExpense, draft?: QuickAddDraft) =
     expenseAmount,
     expenseDescription,
     createdAt,
+    selectedAccountId,
     reportSaveFailure,
     explainRefundRule,
   ]);
@@ -248,6 +261,9 @@ export const useExpenseForm = (editing?: EditedExpense, draft?: QuickAddDraft) =
 
   return {
     categories,
+    wallets,
+    selectedAccountId,
+    setSelectedAccountId,
     selectedCategories,
     toggleCategorySelection,
     applyVoiceExpense,

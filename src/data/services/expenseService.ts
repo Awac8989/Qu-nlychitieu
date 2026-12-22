@@ -2,12 +2,13 @@ import {Q} from '@nozbe/watermelondb';
 import type {Clause} from '@nozbe/watermelondb/QueryDescription';
 import {database} from '../database/database';
 import {Expense} from '../database/models/Expense';
+import {Refund} from '../database/models/Refund';
 import {EXPENSE_YEARS_SQL, parseExpenseYears, type ExpenseYearRow} from './expenseYearsQuery';
 import {assertUserId} from './assertUserId';
 import {TITLE_HISTORY_SQL} from './titleHistory';
 import {titleKey} from '../../domain/titleKey';
 import {dayDateClauses, monthDateClauses} from './expenseDateRange';
-import {resolveDefaultAccount} from './accountService';
+import {resolveWalletForWrite} from './accountService';
 import {assertExpenseEditKeepsRefunds, prepareDestroyRefundsOf} from './refundService';
 import {isUsersCategoryOfKind} from './categoryKind';
 import {categoryRefsOf} from './categoryRefs';
@@ -23,6 +24,7 @@ const mapExpenseWithCategory = (e: Expense, categoryMap: ReadonlyMap<string, Cat
   categoryId: e.categoryId,
   userId: e.userId,
   date: e.date,
+  accountId: e.accountId,
   category: categoryMap.get(e.categoryId),
 });
 
@@ -40,6 +42,7 @@ interface RawExpenseRow {
   category_id: string;
   user_id: string;
   date: string;
+  account_id: string;
 }
 
 // unsafeFetchRaw is typed any[]; the rows are schema.ts's expenses table, and
@@ -84,6 +87,7 @@ const mapRawExpense = (row: RawExpenseRow, categoryMap: ReadonlyMap<string, Cate
   categoryId: row.category_id,
   userId: row.user_id,
   date: row.date,
+  accountId: row.account_id,
   category: categoryMap.get(row.category_id),
 });
 
@@ -138,7 +142,7 @@ export const createExpense = async (
    * under, so replaying the queue after a crash cannot save it twice; an
    * existing row with that id is left as it is).
    */
-  options: {id?: string} = {},
+  options: {id?: string; accountId?: string} = {},
 ): Promise<string> => {
   assertUserId(userId, 'expense');
   let expenseId = '';
@@ -149,8 +153,8 @@ export const createExpense = async (
     }
     assertAmount(amount);
     await assertExpenseCategory(userId, categoryId);
-    // Every expense is paid from an account (schema v5): the user's default.
-    const {accountId, prepared} = await resolveDefaultAccount(userId);
+    // Every expense is paid from an account (schema v5): chosen wallet or default.
+    const {accountId, prepared} = await resolveWalletForWrite(userId, options.accountId);
     // Uses WatermelonDB auto-generated ID (library default). This is intentional;
     // other services use nanoid(24) for historical reasons. Both are valid.
     const expense = database.get<Expense>('expenses').prepareCreate(exp => {
@@ -182,6 +186,7 @@ export const updateExpenseById = async (
   newAmount?: number,
   newDescription?: string,
   newDate?: string,
+  newAccountId?: string,
 ): Promise<void> => {
   await database.write(async () => {
     const expense = await database.get<Expense>('expenses').find(expenseId);
@@ -198,7 +203,12 @@ export const updateExpenseById = async (
         date: newDate ?? expense.date,
       });
     }
-    await expense.update(exp => {
+    const resolvedWallet =
+      newAccountId !== undefined ? await resolveWalletForWrite(expense.userId, newAccountId) : null;
+    const nextAccountId = resolvedWallet?.accountId;
+    const accountChanged = nextAccountId !== undefined && nextAccountId !== expense.accountId;
+
+    const expenseUpdate = expense.prepareUpdate(exp => {
       if (newTitle !== undefined) {
         exp.title = newTitle;
       }
@@ -214,7 +224,24 @@ export const updateExpenseById = async (
       if (categoryId !== undefined) {
         exp.categoryId = categoryId;
       }
+      if (nextAccountId !== undefined) {
+        exp.accountId = nextAccountId;
+      }
     });
+
+    if (accountChanged) {
+      const childRefunds = await database.get<Refund>('refunds').query(Q.where('expense_id', expenseId)).fetch();
+      const refundUpdates = childRefunds.map(r =>
+        r.prepareUpdate(refund => {
+          refund.accountId = nextAccountId;
+        }),
+      );
+      await database.batch([...(resolvedWallet?.prepared ?? []), expenseUpdate, ...refundUpdates]);
+    } else if (resolvedWallet && resolvedWallet.prepared.length > 0) {
+      await database.batch([...resolvedWallet.prepared, expenseUpdate]);
+    } else {
+      await database.batch([expenseUpdate]);
+    }
   });
 };
 

@@ -16,6 +16,7 @@ describe('DueRecurringBanner', () => {
       title: 'Tiền internet',
       amount: 250000,
       categoryId: 'c1',
+      accountId: null,
       frequency: 'monthly' as const,
       dayOfPeriod: 15,
       nextDueDate: '2026-12-15' as IsoDay,

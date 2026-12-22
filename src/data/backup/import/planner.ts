@@ -103,7 +103,14 @@ type PlannedIncome = Omit<FileRow<'incomes'>, 'category' | 'account' | 'createdA
   };
 
 /** `type` is already a DebtType: the schema folds free-text types into the two. */
-type PlannedDebt = Omit<FileRow<'debts'>, 'debtor' | 'createdAt' | 'updatedAt'> & Timestamps & {debtorTitle: string};
+type PlannedDebt = Omit<FileRow<'debts'>, 'debtor' | 'account' | 'createdAt' | 'updatedAt'> &
+  Timestamps & {debtorTitle: string; accountName?: string};
+
+type PlannedTransfer = Omit<FileRow<'transfers'>, 'fromAccount' | 'toAccount' | 'createdAt' | 'updatedAt'> &
+  Timestamps & {
+    fromAccountName: string;
+    toAccountName: string;
+  };
 
 export interface ImportStats {
   categories: number;
@@ -115,10 +122,13 @@ export interface ImportStats {
   accounts: number;
   refunds: number;
   incomes: number;
+  transfers: number;
   autoCreatedCategories: number;
   autoCreatedDebtors: number;
   /** Refunds left out because they did not fit their expense. */
   rejectedRefunds: number;
+  /** Transfers left out because source/destination matched or named an unknown account. */
+  rejectedTransfers: number;
   /** Entries whose account was not in the file, recorded on the default account. */
   reassignedToDefaultAccount: number;
   /** Income categories beyond Free's one, folded into `incomeCategoryKept` with their entries. */
@@ -135,6 +145,7 @@ interface ImportPlan {
   expenses: PlannedExpense[];
   incomes: PlannedIncome[];
   debts: PlannedDebt[];
+  transfers: PlannedTransfer[];
   stats: ImportStats;
 }
 
@@ -300,8 +311,30 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
     debtorTitle: debt.debtor.title,
     date: debt.date,
     type: debt.type,
+    accountName: debt.account !== undefined ? accountNameFor(debt.account) : undefined,
     ...timestampsOf(debt, now),
   }));
+
+  let rejectedTransfers = 0;
+  const transfers: PlannedTransfer[] = [];
+  for (const transfer of data.transfers ?? []) {
+    if (
+      transfer.fromAccount === transfer.toAccount ||
+      !accountsByName.has(transfer.fromAccount) ||
+      !accountsByName.has(transfer.toAccount)
+    ) {
+      rejectedTransfers++;
+      continue;
+    }
+    transfers.push({
+      fromAccountName: transfer.fromAccount,
+      toAccountName: transfer.toAccount,
+      amount: transfer.amount,
+      date: transfer.date,
+      note: transfer.note,
+      ...timestampsOf(transfer, now),
+    });
+  }
 
   // Auto-create anything referenced by an entry but missing from the
   // backup's own entity lists (e.g. the 'Unknown' sentinel exported for
@@ -396,6 +429,7 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
     expenses,
     incomes,
     debts,
+    transfers,
     stats: {
       categories: categories.length,
       debtors: debtors.length,
@@ -406,9 +440,11 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
       accounts: accounts.length,
       refunds: refundCount,
       incomes: incomes.length,
+      transfers: transfers.length,
       autoCreatedCategories,
       autoCreatedDebtors,
       rejectedRefunds,
+      rejectedTransfers,
       reassignedToDefaultAccount,
       mergedIncomeCategories: keeper ? extraIncome.length : 0,
       incomeCategoryKept: keeper && extraIncome.length > 0 ? keeper.name : null,

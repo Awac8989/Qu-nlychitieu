@@ -1,4 +1,6 @@
 import type {ParseKeys, TFunction} from 'i18next';
+import type {AccountType} from '../domain/types';
+import {i18n} from './index';
 
 /**
  * Names the app seeds are stored in English: backups match categories and
@@ -58,3 +60,14 @@ export const displayUserName = (name: string | null | undefined, t: TFunction): 
 
 export const displayDebtDescription = (description: string, t: TFunction): string =>
   description === SETTLEMENT_DESCRIPTION ? t('debts.settlementDescription') : description;
+
+export const displayAccountName = (name: string, type?: AccountType, t: TFunction = i18n.t.bind(i18n)): string => {
+  const normalized = name.trim().toLowerCase();
+  if (normalized === 'cash' || (normalized === '' && type === 'cash')) {
+    return t('wallet.cash');
+  }
+  if (normalized === 'bank' || (normalized === '' && type === 'bank')) {
+    return t('wallet.bank');
+  }
+  return name;
+};

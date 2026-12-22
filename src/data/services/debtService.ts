@@ -2,6 +2,7 @@ import {Q} from '@nozbe/watermelondb';
 import {database} from '../database/database';
 import {Debt} from '../database/models/Debt';
 import {assertUserId} from './assertUserId';
+import {resolveWalletForWrite} from './accountService';
 import {normalizeDebtType} from '../../domain/debtType';
 import type {DebtData, DebtType} from '../../domain/types';
 export type {DebtData};
@@ -14,6 +15,7 @@ const toDebtData = (d: Debt): DebtData => ({
   userId: d.userId,
   date: d.date,
   type: normalizeDebtType(d.type),
+  accountId: d.accountId ?? null,
 });
 
 /** One debt, or null when the id no longer exists (M19). */
@@ -32,20 +34,24 @@ export const createDebt = async (
   debtorId: string,
   date: string,
   type: DebtType,
+  accountId?: string | null,
 ): Promise<string> => {
   assertUserId(userId, 'debt');
   let debtId = '';
   await database.write(async () => {
+    const resolvedWallet = accountId ? await resolveWalletForWrite(userId, accountId) : null;
     // Uses WatermelonDB auto-generated ID (library default). This is intentional;
     // other services use nanoid(24) for historical reasons. Both are valid.
-    const debt = await database.get<Debt>('debts').create(d => {
+    const debt = database.get<Debt>('debts').prepareCreate(d => {
       d.description = description;
       d.amount = amount;
       d.debtorId = debtorId;
       d.userId = userId;
       d.date = date;
       d.type = type;
+      d.accountId = resolvedWallet ? resolvedWallet.accountId : null;
     });
+    await database.batch([...(resolvedWallet?.prepared ?? []), debt]);
     debtId = debt.id;
   });
   return debtId;
@@ -60,10 +66,15 @@ export const updateDebtById = async (
   newDescription?: string,
   newDate?: string,
   newType?: DebtType,
+  newAccountId?: string | null,
 ): Promise<void> => {
   await database.write(async () => {
     const debt = await database.get<Debt>('debts').find(debtId);
-    await debt.update(d => {
+    const resolvedWallet =
+      newAccountId !== undefined && newAccountId !== null && newAccountId !== ''
+        ? await resolveWalletForWrite(debt.userId, newAccountId)
+        : null;
+    const debtUpdate = debt.prepareUpdate(d => {
       if (newDescription !== undefined) {
         d.description = newDescription;
       }
@@ -76,7 +87,11 @@ export const updateDebtById = async (
       if (newType !== undefined) {
         d.type = newType;
       }
+      if (newAccountId !== undefined) {
+        d.accountId = resolvedWallet ? resolvedWallet.accountId : null;
+      }
     });
+    await database.batch([...(resolvedWallet?.prepared ?? []), debtUpdate]);
   });
 };
 

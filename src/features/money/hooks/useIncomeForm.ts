@@ -10,6 +10,7 @@ import {getISODateTime, isIsoDay, isYearMonth, toDayKey} from '../../../domain/d
 import {goBack} from '../../../platform/navigationUtils';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {useDialog} from '../../../ui/context/DialogContext';
+import {useWallets} from '../../../ui/hooks/useWallets';
 import type {IncomeData} from '../../../domain/types';
 
 /** Where a new income's date starts: today in the current month, else the 1st of the month being viewed. */
@@ -34,7 +35,9 @@ export const useIncomeForm = (editing?: IncomeData, yearMonth?: string) => {
   const userId = useAppSelector(selectUserId);
   const currencyCode = useAppSelector(selectCurrencyCode);
   const categories = useAppSelector(selectActiveIncomeCategories);
+  const {wallets, defaultWalletId} = useWallets();
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '');
+  const [accountId, setAccountId] = useState<string | undefined>(editing?.accountId);
   const [pickerDate, setPickerDate] = useState(editing ? `${editing.date}T09:00:00` : initialPickerDate(yearMonth));
   const [amount, setAmount] = useState(editing ? String(editing.amount) : '');
   const [note, setNote] = useState(editing?.note ?? '');
@@ -47,6 +50,12 @@ export const useIncomeForm = (editing?: IncomeData, yearMonth?: string) => {
       setCategoryId(categories[0].id);
     }
   }, [categoryId, categories]);
+
+  useEffect(() => {
+    if (!accountId && defaultWalletId) {
+      setAccountId(defaultWalletId);
+    }
+  }, [accountId, defaultWalletId]);
 
   const amountSchema = useMemo(() => createAmountSchema(currencyCode), [currencyCode]);
   const schemaIssues = amountSchema.issues(Number(amount));
@@ -71,7 +80,7 @@ export const useIncomeForm = (editing?: IncomeData, yearMonth?: string) => {
     }
     setSaving(true);
     try {
-      const input = {categoryId, amount: Number(amount), date: day, note: note.trim()};
+      const input = {categoryId, amount: Number(amount), date: day, note: note.trim(), accountId};
       if (editing) {
         await updateIncome(editing.id, input);
       } else {
@@ -85,7 +94,7 @@ export const useIncomeForm = (editing?: IncomeData, yearMonth?: string) => {
     }
     setSaving(false);
     goBack(); // Money reads its month again on focus (useFreshWhileFocused)
-  }, [isValid, saving, day, categoryId, amount, note, editing, userId, showAlert, messageFor]);
+  }, [isValid, saving, day, categoryId, amount, note, accountId, editing, userId, showAlert, messageFor]);
 
   const remove = useCallback(async () => {
     if (!editing) {
@@ -109,6 +118,9 @@ export const useIncomeForm = (editing?: IncomeData, yearMonth?: string) => {
     categories,
     categoryId,
     setCategoryId,
+    wallets,
+    accountId,
+    setAccountId,
     pickerDate,
     setPickerDate,
     amount,

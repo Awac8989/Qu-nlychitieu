@@ -4,6 +4,7 @@ import type {AppDispatch} from './store';
 import {fetchUserData, selectUserId} from './slices/userIdSlice';
 import {fetchCurrency} from './slices/currencyDataSlice';
 import {fetchCategories} from './slices/categoryDataSlice';
+import {fetchBalanceSummary} from './slices/balanceSlice';
 import {ensureIncomeCategory} from '../data/services/categoryService';
 import {appendErrorLog} from '../platform/errorLog';
 
@@ -40,6 +41,6 @@ export const bootstrapSession = createAsyncThunk<void, void, {state: RootState; 
     } catch (error) {
       appendErrorLog(error, false);
     }
-    await Promise.all([dispatch(fetchCurrency()), dispatch(fetchCategories())]);
+    await Promise.all([dispatch(fetchCurrency()), dispatch(fetchCategories()), dispatch(fetchBalanceSummary())]);
   },
 );

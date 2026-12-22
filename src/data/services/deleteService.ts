@@ -13,6 +13,7 @@ export interface RecordCounts {
   accounts: number;
   refunds: number;
   incomes: number;
+  accountTransfers: number;
   total: number;
 }
 
@@ -27,21 +28,57 @@ const countOf = (table: string): Promise<number> => database.get(table).query().
  * onboarding is empty; a lost onboarding flag makes that assumption false.
  */
 export const countAllRecords = async (): Promise<RecordCounts> => {
-  const [users, expenses, categories, debts, debtors, budgets, currencies, accounts, refunds, incomes] =
-    await Promise.all([
-      countOf('users'),
-      countOf('expenses'),
-      countOf('categories'),
-      countOf('debts'),
-      countOf('debtors'),
-      countOf('budgets'),
-      countOf('currencies'),
-      countOf('accounts'),
-      countOf('refunds'),
-      countOf('incomes'),
-    ]);
-  const total = users + expenses + categories + debts + debtors + budgets + currencies + accounts + refunds + incomes;
-  return {users, expenses, categories, debts, debtors, budgets, currencies, accounts, refunds, incomes, total};
+  const [
+    users,
+    expenses,
+    categories,
+    debts,
+    debtors,
+    budgets,
+    currencies,
+    accounts,
+    refunds,
+    incomes,
+    accountTransfers,
+  ] = await Promise.all([
+    countOf('users'),
+    countOf('expenses'),
+    countOf('categories'),
+    countOf('debts'),
+    countOf('debtors'),
+    countOf('budgets'),
+    countOf('currencies'),
+    countOf('accounts'),
+    countOf('refunds'),
+    countOf('incomes'),
+    countOf('account_transfers'),
+  ]);
+  const total =
+    users +
+    expenses +
+    categories +
+    debts +
+    debtors +
+    budgets +
+    currencies +
+    accounts +
+    refunds +
+    incomes +
+    accountTransfers;
+  return {
+    users,
+    expenses,
+    categories,
+    debts,
+    debtors,
+    budgets,
+    currencies,
+    accounts,
+    refunds,
+    incomes,
+    accountTransfers,
+    total,
+  };
 };
 
 /**

@@ -42,6 +42,7 @@ const backup = (overrides: Partial<ExportData> = {}): ExportData => ({
   budgets: [{amount: 30000, month: 'recurring:2026-08', budgetType: 'monthly'}],
   accounts: [],
   incomes: [],
+  transfers: [],
   ...overrides,
 });
 

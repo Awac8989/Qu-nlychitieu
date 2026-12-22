@@ -116,6 +116,19 @@ const debtSchema = z.object({
   date: isoDate,
   // Free text in older files; folded into the two types the app knows (B7, M18).
   type: field.transform(normalizeDebtType),
+  // v6: optional wallet name; omitted for the default account or legacy debts.
+  account: field.optional(),
+  createdAt: timestamp.optional(),
+  updatedAt: timestamp.optional(),
+});
+
+/** v6: internal transfer between two accounts (referenced by name). */
+const transferSchema = z.object({
+  fromAccount: field,
+  toAccount: field,
+  amount: positiveAmount,
+  date: isoDate,
+  note: field,
   createdAt: timestamp.optional(),
   updatedAt: timestamp.optional(),
 });
@@ -140,6 +153,8 @@ const exportDataSchema = z.object({
   // v5. Older files have neither; the planner always creates the default account.
   accounts: z.array(accountSchema).default([]),
   incomes: z.array(incomeSchema).default([]),
+  // v6. Older files have no wallet-to-wallet transfers.
+  transfers: z.array(transferSchema).default([]),
 });
 
 const exportEnvelopeSchema = z.object({

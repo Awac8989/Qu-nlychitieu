@@ -21,11 +21,18 @@ import {MigrationRetryCard} from './MigrationRetryCard';
 export const SettingsScreen = () => {
   const {t} = useTranslation();
   const settings = useSettings();
-  const {appVersion, colors, userName, preferences, budget, links, data} = settings;
+  const {appVersion, colors, userName, preferences, budget, balanceSummary, links, data} = settings;
   const formatAmount = useFormatAmount();
   const {exportData, exportCsvFile} = useExportFile(data.onExportResult, data.requestStorageViaDialog);
-  const {openBudgetSheet, openCurrencySheet, openNoiseFloor, openWeekStartPicker, openThemePicker, openNameSheet} =
-    useSettingsSheets(settings);
+  const {
+    openBalanceSheet,
+    openBudgetSheet,
+    openCurrencySheet,
+    openNoiseFloor,
+    openWeekStartPicker,
+    openThemePicker,
+    openNameSheet,
+  } = useSettingsSheets(settings);
   const weekStartLabel = getWeekdayNames()[preferences.weekStart.day === 'monday' ? 1 : 0];
 
   const handleOpenDiagnostics = useCallback(() => {
@@ -100,6 +107,12 @@ export const SettingsScreen = () => {
                 </PrimaryText>
               </View>
             }
+          />
+          <SettingsRow
+            icon="wallet"
+            label={t('settings.currentBalance')}
+            value={balanceSummary ? formatAmount(balanceSummary.currentBalance) : undefined}
+            onPress={openBalanceSheet}
           />
           <SettingsRow
             icon="target"

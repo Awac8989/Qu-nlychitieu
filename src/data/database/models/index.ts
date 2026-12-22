@@ -10,3 +10,4 @@ export {Refund} from './Refund';
 export {Income} from './Income';
 export {RecurringRule} from './RecurringRule';
 export {DebtReminder} from './DebtReminder';
+export {AccountTransfer} from './AccountTransfer';

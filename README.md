@@ -30,8 +30,8 @@ Do **`minhquandoan`** phát triển và tối ưu chuyên biệt cho thói quen 
 | **File APK**       | [`QuanLyChiTieu-v2.8.0-arm64.apk`](https://github.com/Awac8989/Qu-nlychitieu/raw/main/releases/QuanLyChiTieu-v2.8.0-arm64.apk) |
 | **Phiên bản**      | `v2.8.0` (`arm64-v8a`)                                                                                                         |
 | **Application ID** | `com.awac8989.quanlychitieu`                                                                                                   |
-| **Dung lượng**     | `29.34 MB`                                                                                                                     |
-| **SHA-256**        | `d55fd34874141bf57653ea6bd2bc2f248bd8f5212c292480edc1258cb619efa3`                                                             |
+| **Dung lượng**     | `29.43 MB`                                                                                                                     |
+| **SHA-256**        | `edcd3ddf81ba594b9cf5f064c4c38eb0fbe040f03b7f69954cd2e485e335e9e7`                                                             |
 
 ### Cài đặt trong 3 bước
 
@@ -91,24 +91,28 @@ Do **`minhquandoan`** phát triển và tối ưu chuyên biệt cho thói quen 
 
 ## Tính năng nổi bật
 
-### 1. Thuần Việt 100% & Tối ưu cho tiền Việt (VND)
+### 1. Thuần Việt 100%, 2 Ví (`Tiền mặt` & `Tài khoản`) & Số dư Có thể chi
 
 - Mặc định chọn sẵn đơn vị **VND (`₫`)**, định dạng số quen thuộc và lịch bắt đầu từ **Thứ Hai** đầu tuần.
+- Quản lý song song **2 ví (`Tiền mặt` & `Tài khoản`)**, hỗ trợ **chuyển tiền nội bộ** giữa 2 ví (rút tiền mặt / nạp vào tài khoản) mà không làm sai lệch tổng chi tiêu hay báo cáo tháng.
+- Thẻ **Tổng tiền hiện đang có** tự động cập nhật trực tiếp theo mọi khoản chi, thu, hoàn tiền, nợ và chuyển khoản — đồng thời tính sẵn hạn mức **Có thể chi** cho **Hôm nay / Tuần này / Tháng này** (có tùy chọn tính gộp công nợ & trừ trước khoản định kỳ).
 - Hàng chip mệnh giá nhanh **`20k / 50k / 100k / 200k / 500k`** và chế độ tự nhân **`×1.000`** giúp ghi nhanh các khoản chi hằng ngày chỉ với 1–2 chạm.
 - Tích hợp máy tính biểu thức trực tiếp trong ô nhập số tiền, tự động gợi ý danh mục theo lịch sử tiêu đề và hỗ trợ ghi hoàn tiền (Refund).
 
-### 2. Phân tích giọng nói tiếng Việt 100% Offline (6 ý định)
+### 2. Phân tích giọng nói tiếng Việt 100% Offline (8 ý định)
 
-Bộ phân tích ngôn ngữ tự nhiên tiếng Việt chạy hoàn toàn trên thiết bị — không gửi âm thanh hay văn bản ra bên ngoài, nhận diện trọn bộ **6 ý định tài chính**:
+Bộ phân tích ngôn ngữ tự nhiên tiếng Việt chạy hoàn toàn trên thiết bị — không gửi âm thanh hay văn bản ra bên ngoài, nhận diện trọn bộ **8 ý định tài chính**:
 
-|  #  | Ý định                             | Ví dụ câu nói thực tế                                                                      | Kết quả tự động                                                |
-| :-: | :--------------------------------- | :----------------------------------------------------------------------------------------- | :------------------------------------------------------------- |
-|  1  | **Chi tiêu**                       | `"Ăn phở 45k, đổ xăng 70k"`                                                                | Tách thành 2 khoản chi riêng, tự nhận số tiền và gán danh mục  |
-|  2  | **Tiền vào / Tiền ai cho / Số dư** | `"Nhận lương 15 triệu"`, `"Mẹ cho 500k"`, `"Anh Hùng cho 200k"`, `"Tiền đang có 28 triệu"` | Ghi nhận thu nhập, tên người cho/nguồn tiền hoặc số dư hiện có |
-|  3  | **Cho vay / Đòi nợ**               | `"Cho Nam vay 500k nhắc đòi nợ cuối tháng"`                                                | Tạo khoản người khác nợ bạn kèm lịch nhắc đòi nợ cục bộ        |
-|  4  | **Đi vay / Phải trả**              | `"Mượn Lan 1 triệu nhắc trả nợ ngày mai 8h tối"`                                           | Tạo khoản bạn phải trả kèm lịch nhắc đúng ngày/giờ             |
-|  5  | **Thu nợ về**                      | `"Nam trả nợ 500k"`                                                                        | Ghi nhận thu hồi nợ từ Nam và cập nhật số dư nợ còn lại        |
-|  6  | **Trả nợ xong**                    | `"Trả nợ Lan 1 triệu"`                                                                     | Ghi nhận đã trả nợ cho Lan, tự động cấn trừ công nợ            |
+|  #  | Ý định                     | Ví dụ câu nói thực tế                                           | Kết quả tự động                                                   |
+| :-: | :------------------------- | :-------------------------------------------------------------- | :---------------------------------------------------------------- |
+|  1  | **Chi tiêu**               | `"Ăn phở 45k, đổ xăng 70k"`                                     | Tách thành 2 khoản chi riêng, tự nhận ví, số tiền và gán danh mục |
+|  2  | **Tiền vào / Tiền ai cho** | `"Nhận lương 15 triệu"`, `"Mẹ cho 500k"`, `"Anh Hùng cho 200k"` | Ghi nhận thu nhập vào ví `Tiền mặt` hoặc `Tài khoản` tương ứng    |
+|  3  | **Cập nhật số dư ví**      | `"Tiền mặt đang có 2 triệu, tài khoản có 15 triệu"`             | Đối soát số dư thực tế của từng ví mà không tạo thu/chi ảo        |
+|  4  | **Chuyển tiền giữa 2 ví**  | `"Rút tiền mặt 500k"`, `"Nạp 2 triệu vào tài khoản"`            | Ghi nhận chuyển khoản nội bộ giữa `Tài khoản` và `Tiền mặt`       |
+|  5  | **Cho vay / Đòi nợ**       | `"Cho Nam vay 500k nhắc đòi nợ cuối tháng"`                     | Tạo khoản người khác nợ bạn kèm lịch nhắc đòi nợ cục bộ           |
+|  6  | **Đi vay / Phải trả**      | `"Mượn Lan 1 triệu nhắc trả nợ ngày mai 8h tối"`                | Tạo khoản bạn phải trả kèm lịch nhắc đúng ngày/giờ                |
+|  7  | **Thu nợ về**              | `"Nam trả nợ 500k"`                                             | Ghi nhận thu hồi nợ từ Nam và cập nhật số dư nợ còn lại           |
+|  8  | **Trả nợ xong**            | `"Trả nợ Lan 1 triệu"`                                          | Ghi nhận đã trả nợ cho Lan, tự động cấn trừ công nợ               |
 
 - **Bảo vệ từ đồng âm theo dấu tiếng Việt (Tone-Aware homograph protection):** phân biệt chính xác dấu thanh và ngữ cảnh để không hiểu nhầm các cụm từ đời thường như _đi chợ_ (không nhầm với _cho_), _mua váy_ (không nhầm với _vay_), _trà sữa_ (không nhầm với _trả_), _ăn no_ (không nhầm với _nợ_), hay _trả tiền điện_ (chi tiêu hóa đơn, không nhầm với trả nợ cá nhân).
 - **Tách nhiều khoản trong một câu nói (Multi-entry batch preview):** nói liền nhiều khoản chi, thu, vay hoặc lịch nhắc; ứng dụng hiển thị danh sách thẻ xem trước để bạn kiểm tra hoặc xóa lẻ trước khi bấm **Lưu tất cả**.

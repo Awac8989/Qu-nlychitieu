@@ -28,6 +28,8 @@ interface ExpenseRowProps {
   /** From the list, once: a row subscribes to nothing of its own (audit 2026-11-08 §8.3). */
   t: TFunction;
   formatAmount: (amount: number) => string;
+  /** Compact wallet name tag (e.g. "Tiền mặt" / "Tài khoản"). */
+  walletLabel?: string;
 }
 
 /**
@@ -42,6 +44,7 @@ const sameRow = (a: ExpenseListRow, b: ExpenseListRow): boolean =>
     a.amount === b.amount &&
     a.description === b.description &&
     a.date === b.date &&
+    a.accountId === b.accountId &&
     a.refunded === b.refunded &&
     a.category?.name === b.category?.name &&
     a.category?.icon === b.category?.icon &&
@@ -57,11 +60,24 @@ const sameProps = (a: ExpenseRowProps, b: ExpenseRowProps): boolean =>
   a.tutorialSwipeRef === b.tutorialSwipeRef &&
   a.dayLabel === b.dayLabel &&
   a.t === b.t &&
-  a.formatAmount === b.formatAmount;
+  a.formatAmount === b.formatAmount &&
+  a.walletLabel === b.walletLabel;
 
 /** An expense in a spending list: swipe to edit or delete, long-press for "Got money back". */
 export const ExpenseRow: React.FC<ExpenseRowProps> = React.memo(
-  ({expense, colors, onEdit, onDelete, openSwipeableRef, edgeToEdge, tutorialSwipeRef, dayLabel, t, formatAmount}) => {
+  ({
+    expense,
+    colors,
+    onEdit,
+    onDelete,
+    openSwipeableRef,
+    edgeToEdge,
+    tutorialSwipeRef,
+    dayLabel,
+    t,
+    formatAmount,
+    walletLabel,
+  }) => {
     const amount = formatAmount(expense.amount);
     const categoryName = expense.category?.name ? displayCategoryName(expense.category.name, t) : undefined;
 
@@ -105,7 +121,15 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = React.memo(
           onDelete={handleDelete}
           extraActions={extraActions}
           menuTitle={expense.title}
-          accessibilityLabel={[expense.title, amount, refundedLabel, categoryName, expense.description, dayLabel]
+          accessibilityLabel={[
+            expense.title,
+            amount,
+            refundedLabel,
+            categoryName,
+            walletLabel,
+            expense.description,
+            dayLabel,
+          ]
             .filter(Boolean)
             .join(', ')}
           colors={colors}
@@ -136,6 +160,7 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = React.memo(
                 </PrimaryText>
                 <PrimaryText size={11} color={colors.secondaryText} numberOfLines={1}>
                   {categoryName}
+                  {walletLabel ? ` · ${walletLabel}` : ''}
                   {expense.description ? ` · ${expense.description}` : ''}
                   {' · '}
                   {dayLabel}

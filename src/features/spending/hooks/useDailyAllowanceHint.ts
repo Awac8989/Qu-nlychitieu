@@ -2,6 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {useAppDispatch, useAppSelector} from '../../../store/hooks';
 import {selectUserId} from '../../../store/slices/userIdSlice';
 import {fetchBudgetsByMonth, selectCurrentBudget} from '../../../store/slices/budgetDataSlice';
+import {selectBalanceSummary} from '../../../store/slices/balanceSlice';
 import {getAllowanceSpend} from '../../../data/services/periodSummaryService';
 import {computeDailyAllowance} from '../../../domain/budgetMath';
 import {formatDate, getDaysInMonthByYearMonth, toDayKey} from '../../../domain/dates';
@@ -29,6 +30,7 @@ export const useDailyAllowanceHint = ({createdAt, amount, original}: DailyAllowa
   const expenseYearMonth = expenseDateStr.slice(0, 7);
   // Null until this month's budgets land: never the month another screen fetched.
   const currentBudget = useAppSelector(state => selectCurrentBudget(state, expenseYearMonth));
+  const balanceSummary = useAppSelector(selectBalanceSummary);
 
   useEffect(() => {
     void dispatch(fetchBudgetsByMonth(expenseYearMonth));
@@ -66,7 +68,34 @@ export const useDailyAllowanceHint = ({createdAt, amount, original}: DailyAllowa
   const originalAmount = original?.amount ?? 0;
   const originalDate = original?.date ?? '';
   return useMemo(() => {
-    if (!currentBudget || monthSpend?.key !== readKey) {
+    const enteredAmount = Number.parseFloat(amount);
+    const enteredUnits = Number.isFinite(enteredAmount) ? toMoneyUnits(enteredAmount) : 0;
+    const originalDay = originalDate ? toDayKey(originalDate) : '';
+    const originalUnits = toMoneyUnits(originalAmount);
+
+    if (!currentBudget) {
+      if (!balanceSummary?.isCalibrated || balanceSummary.dailyAllowance <= 0) {
+        return null;
+      }
+      const todayKey = formatDate(new Date(), 'YYYY-MM-DD');
+      if (expenseDateStr !== todayKey) {
+        return null;
+      }
+      const baseRemainingUnits =
+        balanceSummary.todayOver > 0
+          ? -toMoneyUnits(balanceSummary.todayOver)
+          : toMoneyUnits(balanceSummary.spendableToday);
+      const restoredOriginalUnits = originalDay === todayKey ? originalUnits : 0;
+      const dailyRemaining = fromMoneyUnits(baseRemainingUnits + restoredOriginalUnits - enteredUnits);
+      return {
+        source: 'cash' as const,
+        dailyBudget: balanceSummary.dailyAllowance,
+        dailyRemaining,
+        exceeded: dailyRemaining < 0,
+      };
+    }
+
+    if (monthSpend?.key !== readKey) {
       return null;
     }
 
@@ -81,8 +110,6 @@ export const useDailyAllowanceHint = ({createdAt, amount, original}: DailyAllowa
     // out of that figure alone, so the amount in the input is not counted
     // twice; an entry moved here from another month or a later day was never
     // in it. Exact money units throughout (R10).
-    const originalDay = originalDate ? toDayKey(originalDate) : '';
-    const originalUnits = toMoneyUnits(originalAmount);
     const onEntryDayUnits = originalDay === expenseDateStr ? originalUnits : 0;
     const beforeDayUnits =
       originalDay.startsWith(`${expenseYearMonth}-`) && originalDay < expenseDateStr ? originalUnits : 0;
@@ -97,10 +124,18 @@ export const useDailyAllowanceHint = ({createdAt, amount, original}: DailyAllowa
       isCurrentMonth: isEntryInCurrentMonth,
     });
 
-    const enteredAmount = Number.parseFloat(amount);
-    const enteredUnits = Number.isFinite(enteredAmount) ? toMoneyUnits(enteredAmount) : 0;
     const dailyRemaining = fromMoneyUnits(toMoneyUnits(allowance) - otherSpendTodayUnits - enteredUnits);
 
-    return {dailyBudget: allowance, dailyRemaining, exceeded: dailyRemaining < 0};
-  }, [currentBudget, readKey, expenseYearMonth, expenseDateStr, monthSpend, amount, originalAmount, originalDate]);
+    return {source: 'budget' as const, dailyBudget: allowance, dailyRemaining, exceeded: dailyRemaining < 0};
+  }, [
+    currentBudget,
+    balanceSummary,
+    readKey,
+    expenseYearMonth,
+    expenseDateStr,
+    monthSpend,
+    amount,
+    originalAmount,
+    originalDate,
+  ]);
 };

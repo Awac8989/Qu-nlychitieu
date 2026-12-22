@@ -12,3 +12,11 @@ export const DEFAULT_ACCOUNT_ICON = 'wallet';
 export const DEFAULT_ACCOUNT_COLOR = '#6E8B3D';
 
 export const defaultAccountId = (userId: string): string => `${DEFAULT_ACCOUNT_PREFIX}${userId}`;
+
+/** Secondary default wallet for bank/e-wallet balances (schema v8). */
+const BANK_ACCOUNT_PREFIX = 'acct_bank_';
+export const BANK_ACCOUNT_NAME = 'Bank';
+export const BANK_ACCOUNT_ICON = 'bank';
+export const BANK_ACCOUNT_COLOR = '#2563EB';
+
+export const bankAccountId = (userId: string): string => `${BANK_ACCOUNT_PREFIX}${userId}`;

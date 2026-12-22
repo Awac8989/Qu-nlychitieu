@@ -22,6 +22,7 @@ export interface RecurringRuleData {
   dayOfPeriod: number;
   nextDueDate: IsoDay;
   isActive: boolean;
+  accountId: string | null;
 }
 
 interface RawRecurringRow {
@@ -35,6 +36,7 @@ interface RawRecurringRow {
   day_of_period: number;
   next_due_date: string;
   is_active: boolean | number;
+  account_id?: string | null;
 }
 
 const mapRow = (row: RawRecurringRow): RecurringRuleData | null => {
@@ -52,6 +54,7 @@ const mapRow = (row: RawRecurringRow): RecurringRuleData | null => {
     dayOfPeriod: Number(row.day_of_period),
     nextDueDate: row.next_due_date,
     isActive: Boolean(row.is_active),
+    accountId: row.account_id ?? null,
   };
 };
 
@@ -92,6 +95,7 @@ export const createRecurringRule = async (
     frequency: RecurringFrequency;
     dayOfPeriod: number;
     today?: IsoDay;
+    accountId?: string | null;
   },
 ): Promise<string> => {
   assertUserId(userId, 'recurring');
@@ -112,10 +116,54 @@ export const createRecurringRule = async (
       rule.dayOfPeriod = input.dayOfPeriod;
       rule.nextDueDate = nextDue;
       rule.isActive = true;
+      rule.accountId = input.accountId ?? null;
     });
     id = created.id;
   });
   return id;
+};
+
+export const updateRecurringRule = async (
+  ruleId: string,
+  patch: {
+    title?: string;
+    amount?: number;
+    categoryId?: string;
+    frequency?: RecurringFrequency;
+    dayOfPeriod?: number;
+    isActive?: boolean;
+    accountId?: string | null;
+  },
+): Promise<void> => {
+  if (patch.amount !== undefined && (!Number.isFinite(patch.amount) || toMoneyUnits(patch.amount) <= 0)) {
+    throw new Error('Recurring rule amount must be positive');
+  }
+  await database.write(async () => {
+    const rule = await database.get<RecurringRule>('recurring_rules').find(ruleId);
+    await rule.update(r => {
+      if (patch.title !== undefined) {
+        r.title = patch.title.trim();
+      }
+      if (patch.amount !== undefined) {
+        r.amount = patch.amount;
+      }
+      if (patch.categoryId !== undefined) {
+        r.categoryId = patch.categoryId;
+      }
+      if (patch.frequency !== undefined) {
+        r.frequency = patch.frequency;
+      }
+      if (patch.dayOfPeriod !== undefined) {
+        r.dayOfPeriod = patch.dayOfPeriod;
+      }
+      if (patch.isActive !== undefined) {
+        r.isActive = patch.isActive;
+      }
+      if (patch.accountId !== undefined) {
+        r.accountId = patch.accountId;
+      }
+    });
+  });
 };
 
 export const toggleRecurringRule = async (ruleId: string, isActive: boolean): Promise<void> => {
@@ -152,9 +200,12 @@ export const confirmDueRecurringRule = async (rule: RecurringRuleData): Promise<
       amount: rule.amount,
       date: rule.nextDueDate,
       note: rule.title,
+      accountId: rule.accountId ?? undefined,
     });
   } else {
-    await createExpense(rule.userId, rule.title, rule.amount, '', rule.categoryId, `${rule.nextDueDate}T09:00:00`);
+    await createExpense(rule.userId, rule.title, rule.amount, '', rule.categoryId, `${rule.nextDueDate}T09:00:00`, {
+      accountId: rule.accountId ?? undefined,
+    });
   }
   await advanceRuleDueDate(rule);
 };

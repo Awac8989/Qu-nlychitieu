@@ -36,6 +36,10 @@ const kindBadgeColor = (kind: VoiceEntryKind, colors: ThemeColors): string => {
       return colors.accentGreen;
     case 'debt_repay':
       return colors.accentOrange;
+    case 'balance_set':
+      return colors.primaryText;
+    case 'transfer':
+      return colors.accentBlue;
   }
 };
 
@@ -51,6 +55,9 @@ const amountColorForItem = (item: VoiceBatchItem, colors: ThemeColors): string =
       return colors.accentRed;
     case 'debt_lend':
       return colors.accentBlue;
+    case 'balance_set':
+    case 'transfer':
+      return colors.primaryText;
     default:
       return colors.primaryText;
   }
@@ -105,6 +112,10 @@ const VoiceQuickSheetComponent: React.FC<SheetProps<'voice-quick-sheet'>> = prop
         return t('voice.kindDebtCollect');
       case 'debt_repay':
         return t('voice.kindDebtRepay');
+      case 'balance_set':
+        return t('voice.kindBalanceSet');
+      case 'transfer':
+        return t('voice.kindTransfer');
     }
   };
 
@@ -221,6 +232,41 @@ const VoiceQuickSheetComponent: React.FC<SheetProps<'voice-quick-sheet'>> = prop
               const isEditingPerson = editingPersonKey === item.key || !hasPerson;
               const reminderLabel = reminderLabelOf(item);
               const reminderOnlyLabel = item.reminderOnly ? t('voice.reminderOnlyOn') : t('voice.reminderOnlyOff');
+              const walletLabel = item.walletType === 'bank' ? t('wallet.bank') : t('wallet.cash');
+              const transferPreview =
+                item.transferDirection === 'bank_to_cash'
+                  ? t('voice.transferWithdrawPreview')
+                  : t('voice.transferDepositPreview');
+              const balancePreview = t('voice.balanceSetPreview', {
+                wallet: walletLabel,
+                amount: item.amount ? formatAmount(item.amount) : '—',
+              });
+
+              const walletPill = (
+                <TouchableOpacity
+                  onPress={() => batch.toggleWallet(item.key)}
+                  hitSlop={hitSlop}
+                  testID={`voice-wallet-pill-${item.key}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.fieldValue', {field: t('wallet.sourceLabel'), value: walletLabel})}
+                  accessibilityHint={t('wallet.switchHint')}
+                  style={[
+                    styles.catChip,
+                    styles.walletChip,
+                    gs.rowCenter,
+                    gs.gap4,
+                    {backgroundColor: colors.primaryBackground, borderColor: colors.inputBorder},
+                  ]}>
+                  <Icon
+                    name={item.walletType === 'bank' ? 'landmark' : 'wallet'}
+                    size={12}
+                    color={colors.primaryText}
+                  />
+                  <PrimaryText size={11} weight="medium" color={colors.primaryText}>
+                    {walletLabel}
+                  </PrimaryText>
+                </TouchableOpacity>
+              );
 
               return (
                 <View
@@ -257,15 +303,19 @@ const VoiceQuickSheetComponent: React.FC<SheetProps<'voice-quick-sheet'>> = prop
 
                   <View style={[gs.rowBetweenCenter, gs.gap8]}>
                     {item.kind === 'expense' ? (
-                      <TouchableOpacity
-                        onPress={() => batch.cycleCategory(item.key)}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('voice.pickCategory')}
-                        style={[styles.catChip, {backgroundColor: colors.primaryBackground}]}>
-                        <PrimaryText size={12} color={colors.secondaryText}>
-                          {catLabel}
-                        </PrimaryText>
-                      </TouchableOpacity>
+                      <View style={[gs.rowCenter, gs.gap6, gs.flex1, gs.wrap]}>
+                        <TouchableOpacity
+                          onPress={() => batch.cycleCategory(item.key)}
+                          hitSlop={hitSlop}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('voice.pickCategory')}
+                          style={[styles.catChip, {backgroundColor: colors.primaryBackground}]}>
+                          <PrimaryText size={12} color={colors.secondaryText}>
+                            {catLabel}
+                          </PrimaryText>
+                        </TouchableOpacity>
+                        {walletPill}
+                      </View>
                     ) : item.kind === 'income' ? (
                       <View style={[gs.rowCenter, gs.gap6, gs.flex1, gs.wrap]}>
                         <View style={[styles.catChip, {backgroundColor: colors.primaryBackground}]}>
@@ -273,6 +323,7 @@ const VoiceQuickSheetComponent: React.FC<SheetProps<'voice-quick-sheet'>> = prop
                             {t('money.incomeCategory')}
                           </PrimaryText>
                         </View>
+                        {walletPill}
                         {item.personName ? (
                           <View
                             style={[
@@ -287,6 +338,38 @@ const VoiceQuickSheetComponent: React.FC<SheetProps<'voice-quick-sheet'>> = prop
                             </PrimaryText>
                           </View>
                         ) : null}
+                      </View>
+                    ) : item.kind === 'balance_set' ? (
+                      <View style={[gs.rowCenter, gs.gap6, gs.flex1, gs.wrap]}>
+                        {walletPill}
+                        <PrimaryText size={12} color={colors.secondaryText} numberOfLines={1} style={gs.flexShrink}>
+                          {balancePreview}
+                        </PrimaryText>
+                      </View>
+                    ) : item.kind === 'transfer' ? (
+                      <View style={[gs.rowCenter, gs.gap6, gs.flex1, gs.wrap]}>
+                        <TouchableOpacity
+                          onPress={() => batch.toggleTransferDirection(item.key)}
+                          hitSlop={hitSlop}
+                          testID={`voice-transfer-direction-${item.key}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('common.fieldValue', {
+                            field: t('voice.kindTransfer'),
+                            value: transferPreview,
+                          })}
+                          accessibilityHint={t('wallet.switchHint')}
+                          style={[
+                            styles.catChip,
+                            styles.walletChip,
+                            gs.rowCenter,
+                            gs.gap4,
+                            {backgroundColor: colors.primaryBackground, borderColor: colors.inputBorder},
+                          ]}>
+                          <Icon name="repeat" size={12} color={colors.primaryText} />
+                          <PrimaryText size={11} weight="medium" color={colors.primaryText}>
+                            {transferPreview}
+                          </PrimaryText>
+                        </TouchableOpacity>
                       </View>
                     ) : isEditingPerson ? (
                       <View style={[gs.rowCenter, gs.gap6, gs.flex1]}>
@@ -359,75 +442,80 @@ const VoiceQuickSheetComponent: React.FC<SheetProps<'voice-quick-sheet'>> = prop
                     </Amount>
                   </View>
 
-                  {debtEntry && reminderCapable ? (
+                  {debtEntry ? (
                     <View style={[gs.rowCenter, gs.gap6, gs.mt8, gs.wrap]}>
-                      <TouchableOpacity
-                        onPress={() => batch.cycleReminderPreset(item.key)}
-                        accessibilityRole="button"
-                        accessibilityState={{selected: item.reminderEnabled}}
-                        accessibilityLabel={t('common.fieldValue', {
-                          field: t('voice.toggleReminder'),
-                          value: reminderLabel,
-                        })}
-                        accessibilityHint={
-                          item.reminderPreset === 'custom' || item.reminderPreset === 'monthEnd'
-                            ? t('voice.reminderOff')
-                            : undefined
-                        }
-                        style={[
-                          styles.catChip,
-                          gs.rowCenter,
-                          gs.gap4,
-                          styles.reminderChip,
-                          {
-                            backgroundColor: colors.primaryBackground,
-                            borderColor: item.reminderEnabled ? colors.accentOrange : colors.inputBorder,
-                          },
-                        ]}>
-                        <Icon
-                          name={item.reminderEnabled ? 'bell-ring' : 'bell'}
-                          size={12}
-                          color={item.reminderEnabled ? colors.accentOrange : colors.secondaryText}
-                        />
-                        <PrimaryText
-                          size={11}
-                          weight={item.reminderEnabled ? 'semibold' : 'regular'}
-                          color={item.reminderEnabled ? colors.primaryText : colors.secondaryText}>
-                          {reminderLabel}
-                        </PrimaryText>
-                      </TouchableOpacity>
+                      {walletPill}
+                      {reminderCapable ? (
+                        <>
+                          <TouchableOpacity
+                            onPress={() => batch.cycleReminderPreset(item.key)}
+                            accessibilityRole="button"
+                            accessibilityState={{selected: item.reminderEnabled}}
+                            accessibilityLabel={t('common.fieldValue', {
+                              field: t('voice.toggleReminder'),
+                              value: reminderLabel,
+                            })}
+                            accessibilityHint={
+                              item.reminderPreset === 'custom' || item.reminderPreset === 'monthEnd'
+                                ? t('voice.reminderOff')
+                                : undefined
+                            }
+                            style={[
+                              styles.catChip,
+                              gs.rowCenter,
+                              gs.gap4,
+                              styles.reminderChip,
+                              {
+                                backgroundColor: colors.primaryBackground,
+                                borderColor: item.reminderEnabled ? colors.accentOrange : colors.inputBorder,
+                              },
+                            ]}>
+                            <Icon
+                              name={item.reminderEnabled ? 'bell-ring' : 'bell'}
+                              size={12}
+                              color={item.reminderEnabled ? colors.accentOrange : colors.secondaryText}
+                            />
+                            <PrimaryText
+                              size={11}
+                              weight={item.reminderEnabled ? 'semibold' : 'regular'}
+                              color={item.reminderEnabled ? colors.primaryText : colors.secondaryText}>
+                              {reminderLabel}
+                            </PrimaryText>
+                          </TouchableOpacity>
 
-                      {item.reminderEnabled ? (
-                        <TouchableOpacity
-                          onPress={() => batch.toggleReminderOnly(item.key)}
-                          accessibilityRole="switch"
-                          accessibilityState={{checked: item.reminderOnly}}
-                          accessibilityLabel={t('common.fieldValue', {
-                            field: t('voice.toggleReminderOnly'),
-                            value: reminderOnlyLabel,
-                          })}
-                          style={[
-                            styles.catChip,
-                            gs.rowCenter,
-                            gs.gap4,
-                            styles.reminderChip,
-                            {
-                              backgroundColor: item.reminderOnly ? colors.accentBlue : colors.primaryBackground,
-                              borderColor: item.reminderOnly ? colors.accentBlue : colors.inputBorder,
-                            },
-                          ]}>
-                          <Icon
-                            name="clock"
-                            size={12}
-                            color={item.reminderOnly ? colors.buttonText : colors.secondaryText}
-                          />
-                          <PrimaryText
-                            size={11}
-                            weight={item.reminderOnly ? 'semibold' : 'regular'}
-                            color={item.reminderOnly ? colors.buttonText : colors.secondaryText}>
-                            {reminderOnlyLabel}
-                          </PrimaryText>
-                        </TouchableOpacity>
+                          {item.reminderEnabled ? (
+                            <TouchableOpacity
+                              onPress={() => batch.toggleReminderOnly(item.key)}
+                              accessibilityRole="switch"
+                              accessibilityState={{checked: item.reminderOnly}}
+                              accessibilityLabel={t('common.fieldValue', {
+                                field: t('voice.toggleReminderOnly'),
+                                value: reminderOnlyLabel,
+                              })}
+                              style={[
+                                styles.catChip,
+                                gs.rowCenter,
+                                gs.gap4,
+                                styles.reminderChip,
+                                {
+                                  backgroundColor: item.reminderOnly ? colors.accentBlue : colors.primaryBackground,
+                                  borderColor: item.reminderOnly ? colors.accentBlue : colors.inputBorder,
+                                },
+                              ]}>
+                              <Icon
+                                name="clock"
+                                size={12}
+                                color={item.reminderOnly ? colors.buttonText : colors.secondaryText}
+                              />
+                              <PrimaryText
+                                size={11}
+                                weight={item.reminderOnly ? 'semibold' : 'regular'}
+                                color={item.reminderOnly ? colors.buttonText : colors.secondaryText}>
+                                {reminderOnlyLabel}
+                              </PrimaryText>
+                            </TouchableOpacity>
+                          ) : null}
+                        </>
                       ) : null}
                     </View>
                   ) : null}
@@ -464,6 +552,7 @@ const styles = StyleSheet.create({
   newTag: {borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1},
   personInput: {minHeight: 34, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, fontSize: 12},
   reminderChip: {borderWidth: 1},
+  walletChip: {borderWidth: 1},
 });
 
 export const VoiceQuickSheet = memo(VoiceQuickSheetComponent);

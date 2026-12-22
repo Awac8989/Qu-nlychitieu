@@ -10,6 +10,16 @@
 /** A calendar day, 'YYYY-MM-DD'. Build one with `isIsoDay` from a checked string. */
 export type IsoDay = `${number}-${number}-${number}`;
 
+/** Which day a calendar week begins on (Reports & spendable week breakdown). */
+export type WeekStartDay = 'sunday' | 'monday';
+
+/** Supported wallet types for dual-wallet tracking (Cash & Bank). */
+export type AccountType = 'cash' | 'bank';
+
+export function toAccountType(raw: string | null | undefined): AccountType {
+  return raw?.trim().toLowerCase() === 'bank' ? 'bank' : 'cash';
+}
+
 /** What the app writes for a debt. Stored rows may hold any spelling; services normalise on read. */
 export type DebtType = 'Borrow' | 'Lend';
 
@@ -38,6 +48,7 @@ interface ExpenseData {
   description: string;
   categoryId: string;
   userId: string;
+  accountId?: string;
   /**
    * As stored: 'YYYY-MM-DDTHH:mm:ss' local since 2.7, but rows written by
    * older versions and old backups come in other shapes, which is why
@@ -166,6 +177,7 @@ export interface DebtData {
   amount: number;
   debtorId: string;
   userId: string;
+  accountId?: string | null;
   date: string;
   type: DebtType;
 }

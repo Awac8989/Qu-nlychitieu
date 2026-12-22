@@ -7,6 +7,7 @@
 import {i18n} from '../../../src/i18n';
 import {
   SETTLEMENT_DESCRIPTION,
+  displayAccountName,
   displayCategoryName,
   displayDebtAccountName,
   displayDebtDescription,
@@ -21,6 +22,7 @@ beforeAll(async () => {
     defaultDebtAccounts: {creditCard: 'Kreditkarte', other: 'Andere'},
     common: {unknown: 'Unbekannt', defaultUserName: 'Nutzer'},
     debts: {settlementDescription: 'Ausgeglichen'},
+    wallet: {cash: 'Bargeld', bank: 'Bankkonto'},
   });
   await i18n.changeLanguage(TEST_LANGUAGE);
 });
@@ -73,5 +75,20 @@ describe('displayDebtDescription', () => {
     expect(SETTLEMENT_DESCRIPTION).toBe('Settled up');
     expect(displayDebtDescription(SETTLEMENT_DESCRIPTION, t)).toBe('Ausgeglichen');
     expect(displayDebtDescription('Dinner', t)).toBe('Dinner');
+  });
+});
+
+describe('displayAccountName', () => {
+  it('translates seeded Cash and Bank wallet names regardless of case', () => {
+    expect(displayAccountName('Cash', 'cash', t)).toBe('Bargeld');
+    expect(displayAccountName('cash', 'cash', t)).toBe('Bargeld');
+    expect(displayAccountName('Bank', 'bank', t)).toBe('Bankkonto');
+    expect(displayAccountName('bank', 'bank', t)).toBe('Bankkonto');
+  });
+
+  it('falls back to type when name is blank and keeps custom wallet names', () => {
+    expect(displayAccountName('', 'cash', t)).toBe('Bargeld');
+    expect(displayAccountName('', 'bank', t)).toBe('Bankkonto');
+    expect(displayAccountName('Ví MoMo', 'bank', t)).toBe('Ví MoMo');
   });
 });

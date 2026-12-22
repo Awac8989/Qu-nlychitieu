@@ -33,6 +33,7 @@ describe('v5 month queries are index ranges', () => {
     ['expenses', 'expenses_user_id_date'],
     ['refunds', 'refunds_user_id_date'],
     ['incomes', 'incomes_user_id_date'],
+    ['account_transfers', 'account_transfers_user_date_idx'],
   ])('%s uses %s', (table, index) => {
     expect(planFor(db, table)).toContain(`USING INDEX ${index} (user_id=? AND date>? AND date<?)`);
   });
